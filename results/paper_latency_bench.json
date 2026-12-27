@@ -1,0 +1,39 @@
+{
+  "checkpoint": "D:\\workspace\\work_project\\Verification\\rl_lab\\checkpoints\\visual_student_bench_smooth_v1.pt",
+  "img_size": 128,
+  "n_runs": 200,
+  "forward_cuda": {
+    "device": "cuda",
+    "n_runs": 200,
+    "mean_ms": 1.0536,
+    "std_ms": 0.1498,
+    "p50_ms": 1.0106,
+    "p95_ms": 1.3151
+  },
+  "forward_cpu": {
+    "device": "cpu",
+    "n_runs": 200,
+    "mean_ms": 2.2741,
+    "std_ms": 0.2683,
+    "p50_ms": 2.2277,
+    "p95_ms": 2.757
+  },
+  "dls_osc_solve": {
+    "mean_ms": 0.0797,
+    "std_ms": 0.0128,
+    "p95_ms": 0.1002
+  },
+  "sim_env_step_20substeps": {
+    "mean_ms": 0.4613,
+    "std_ms": 0.0448,
+    "p95_ms": 0.5606
+  },
+  "e2e_policy_plus_dls_cuda": {
+    "mean_ms": 1.1333,
+    "max_hz": 882.4
+  },
+  "e2e_policy_plus_dls_cpu": {
+    "mean_ms": 2.3538,
+    "max_hz": 424.8
+  }
+}

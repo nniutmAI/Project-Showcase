@@ -1,0 +1,434 @@
+{
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "eps_per_btn_per_seed": 20,
+  "models": {
+    "bench_smooth_v1": {
+      "total_episodes": 180,
+      "cameras": [
+        "cam_bench_d435i"
+      ],
+      "success_mean": 0.9057,
+      "success_std": 0.0341,
+      "safe_mean": 0.8777,
+      "safe_std": 0.0516,
+      "over_force_mean": 0.0943,
+      "over_force_std": 0.0341,
+      "wrong_btn_mean": 0.0,
+      "wrong_btn_std": 0.0,
+      "max_force_N_mean": 3.617,
+      "max_force_N_std": 0.657,
+      "per_seed": {
+        "2026": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.95,
+          "overall_safe_success_rate": 0.95,
+          "overall_over_force_rate": 0.05,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": 361.19,
+          "overall_mean_max_force_N": 2.7,
+          "per_target": {
+            "ch1": {
+              "success_rate": 1.0,
+              "safe_success_rate": 1.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 387.46,
+              "mean_max_force_N": 1.66,
+              "mean_obs_force_N": 1.19,
+              "mean_depth_mm": 3.21
+            },
+            "default": {
+              "success_rate": 0.85,
+              "safe_success_rate": 0.85,
+              "over_force_rate": 0.15,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 313.91,
+              "mean_max_force_N": 4.68,
+              "mean_obs_force_N": 4.05,
+              "mean_depth_mm": 2.45
+            },
+            "auto": {
+              "success_rate": 1.0,
+              "safe_success_rate": 1.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 382.22,
+              "mean_max_force_N": 1.75,
+              "mean_obs_force_N": 1.06,
+              "mean_depth_mm": 3.07
+            }
+          }
+        },
+        "2027": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.867,
+          "overall_safe_success_rate": 0.833,
+          "overall_over_force_rate": 0.133,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": 322.31,
+          "overall_mean_max_force_N": 4.21,
+          "per_target": {
+            "ch1": {
+              "success_rate": 1.0,
+              "safe_success_rate": 1.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 384.17,
+              "mean_max_force_N": 1.49,
+              "mean_obs_force_N": 1.11,
+              "mean_depth_mm": 3.06
+            },
+            "default": {
+              "success_rate": 0.7,
+              "safe_success_rate": 0.65,
+              "over_force_rate": 0.3,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 246.39,
+              "mean_max_force_N": 7.75,
+              "mean_obs_force_N": 7.15,
+              "mean_depth_mm": 2.19
+            },
+            "auto": {
+              "success_rate": 0.9,
+              "safe_success_rate": 0.85,
+              "over_force_rate": 0.1,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 336.36,
+              "mean_max_force_N": 3.4,
+              "mean_obs_force_N": 2.71,
+              "mean_depth_mm": 2.86
+            }
+          }
+        },
+        "2028": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.9,
+          "overall_safe_success_rate": 0.85,
+          "overall_over_force_rate": 0.1,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": 333.9,
+          "overall_mean_max_force_N": 3.94,
+          "per_target": {
+            "ch1": {
+              "success_rate": 0.95,
+              "safe_success_rate": 0.95,
+              "over_force_rate": 0.05,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 363.97,
+              "mean_max_force_N": 3.19,
+              "mean_obs_force_N": 2.9,
+              "mean_depth_mm": 3.03
+            },
+            "default": {
+              "success_rate": 0.75,
+              "safe_success_rate": 0.7,
+              "over_force_rate": 0.25,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 269.32,
+              "mean_max_force_N": 6.53,
+              "mean_obs_force_N": 5.88,
+              "mean_depth_mm": 2.36
+            },
+            "auto": {
+              "success_rate": 1.0,
+              "safe_success_rate": 0.9,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 368.4,
+              "mean_max_force_N": 2.09,
+              "mean_obs_force_N": 1.4,
+              "mean_depth_mm": 3.01
+            }
+          }
+        }
+      }
+    },
+    "bench_opt_v2": {
+      "total_episodes": 180,
+      "cameras": [
+        "cam_bench_d435i"
+      ],
+      "success_mean": 0.939,
+      "success_std": 0.0208,
+      "safe_mean": 0.878,
+      "safe_std": 0.0156,
+      "over_force_mean": 0.061,
+      "over_force_std": 0.0208,
+      "wrong_btn_mean": 0.0,
+      "wrong_btn_std": 0.0,
+      "max_force_N_mean": 2.843,
+      "max_force_N_std": 0.143,
+      "per_seed": {
+        "2026": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.917,
+          "overall_safe_success_rate": 0.867,
+          "overall_over_force_rate": 0.083,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": 343.68,
+          "overall_mean_max_force_N": 2.99,
+          "per_target": {
+            "ch1": {
+              "success_rate": 0.95,
+              "safe_success_rate": 0.9,
+              "over_force_rate": 0.05,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 358.31,
+              "mean_max_force_N": 2.68,
+              "mean_obs_force_N": 2.28,
+              "mean_depth_mm": 3.02
+            },
+            "default": {
+              "success_rate": 0.95,
+              "safe_success_rate": 0.95,
+              "over_force_rate": 0.05,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 359.55,
+              "mean_max_force_N": 1.96,
+              "mean_obs_force_N": 1.26,
+              "mean_depth_mm": 2.75
+            },
+            "auto": {
+              "success_rate": 0.85,
+              "safe_success_rate": 0.75,
+              "over_force_rate": 0.15,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 313.19,
+              "mean_max_force_N": 4.34,
+              "mean_obs_force_N": 3.72,
+              "mean_depth_mm": 2.99
+            }
+          }
+        },
+        "2027": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.933,
+          "overall_safe_success_rate": 0.867,
+          "overall_over_force_rate": 0.067,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": 346.26,
+          "overall_mean_max_force_N": 2.89,
+          "per_target": {
+            "ch1": {
+              "success_rate": 1.0,
+              "safe_success_rate": 0.95,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 377.23,
+              "mean_max_force_N": 1.95,
+              "mean_obs_force_N": 1.58,
+              "mean_depth_mm": 3.04
+            },
+            "default": {
+              "success_rate": 0.85,
+              "safe_success_rate": 0.8,
+              "over_force_rate": 0.15,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 314.17,
+              "mean_max_force_N": 4.02,
+              "mean_obs_force_N": 3.32,
+              "mean_depth_mm": 2.67
+            },
+            "auto": {
+              "success_rate": 0.95,
+              "safe_success_rate": 0.85,
+              "over_force_rate": 0.05,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 347.38,
+              "mean_max_force_N": 2.7,
+              "mean_obs_force_N": 2.15,
+              "mean_depth_mm": 2.83
+            }
+          }
+        },
+        "2028": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.967,
+          "overall_safe_success_rate": 0.9,
+          "overall_over_force_rate": 0.033,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": 361.91,
+          "overall_mean_max_force_N": 2.65,
+          "per_target": {
+            "ch1": {
+              "success_rate": 1.0,
+              "safe_success_rate": 0.95,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 380.4,
+              "mean_max_force_N": 2.24,
+              "mean_obs_force_N": 1.95,
+              "mean_depth_mm": 3.27
+            },
+            "default": {
+              "success_rate": 0.95,
+              "safe_success_rate": 0.95,
+              "over_force_rate": 0.05,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 360.03,
+              "mean_max_force_N": 2.54,
+              "mean_obs_force_N": 1.86,
+              "mean_depth_mm": 2.76
+            },
+            "auto": {
+              "success_rate": 0.95,
+              "safe_success_rate": 0.8,
+              "over_force_rate": 0.05,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": 345.3,
+              "mean_max_force_N": 3.18,
+              "mean_obs_force_N": 2.56,
+              "mean_depth_mm": 3.06
+            }
+          }
+        }
+      }
+    },
+    "wrist_rgbd_level_v2": {
+      "total_episodes": 180,
+      "cameras": [
+        "cam_wrist_d435i"
+      ],
+      "success_mean": 0.0,
+      "success_std": 0.0,
+      "safe_mean": 0.0,
+      "safe_std": 0.0,
+      "over_force_mean": 0.0,
+      "over_force_std": 0.0,
+      "wrong_btn_mean": 0.0,
+      "wrong_btn_std": 0.0,
+      "max_force_N_mean": 0.0,
+      "max_force_N_std": 0.0,
+      "per_seed": {
+        "2026": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.0,
+          "overall_safe_success_rate": 0.0,
+          "overall_over_force_rate": 0.0,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": -169.14,
+          "overall_mean_max_force_N": 0.0,
+          "per_target": {
+            "ch1": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -175.62,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            },
+            "default": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -165.63,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            },
+            "auto": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -166.17,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            }
+          }
+        },
+        "2027": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.0,
+          "overall_safe_success_rate": 0.0,
+          "overall_over_force_rate": 0.0,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": -169.56,
+          "overall_mean_max_force_N": 0.0,
+          "per_target": {
+            "ch1": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -175.8,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            },
+            "default": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -166.56,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            },
+            "auto": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -166.33,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            }
+          }
+        },
+        "2028": {
+          "episodes_total": 60,
+          "overall_success_rate": 0.0,
+          "overall_safe_success_rate": 0.0,
+          "overall_over_force_rate": 0.0,
+          "overall_wrong_btn_rate": 0.0,
+          "overall_mean_reward": -170.61,
+          "overall_mean_max_force_N": 0.0,
+          "per_target": {
+            "ch1": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -177.32,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            },
+            "default": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -165.58,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            },
+            "auto": {
+              "success_rate": 0.0,
+              "safe_success_rate": 0.0,
+              "over_force_rate": 0.0,
+              "wrong_btn_rate": 0.0,
+              "mean_reward": -168.94,
+              "mean_max_force_N": 0.0,
+              "mean_obs_force_N": 0.0,
+              "mean_depth_mm": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "elapsed_s": 208.9
+}

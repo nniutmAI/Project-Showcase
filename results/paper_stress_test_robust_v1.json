@@ -1,0 +1,277 @@
+{
+  "checkpoint": "d:\\workspace\\work_project\\Verification\\rl_lab\\checkpoints\\visual_student_bench_smooth_robust_v1.pt",
+  "cameras": [
+    "cam_bench_d435i"
+  ],
+  "episodes_per_condition": 30,
+  "eval_seed": 2026,
+  "elapsed_s": 37.7,
+  "conditions": {
+    "nominal": {
+      "episodes_total": 30,
+      "success_rate": 0.867,
+      "safe_success_rate": 0.867,
+      "over_force_rate": 0.133,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 3.47,
+      "per_target": {
+        "ch1": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.25
+        },
+        "default": {
+          "success_rate": 0.6,
+          "safe_success_rate": 0.6,
+          "over_force_rate": 0.4,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 8.09
+        },
+        "auto": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.08
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.005,
+        "cam_rot_deg": 0.7,
+        "cam_fovy_deg": 0.0,
+        "scope_yaw_deg": 0.0,
+        "degrade": false
+      }
+    },
+    "cam_small": {
+      "episodes_total": 30,
+      "success_rate": 0.9,
+      "safe_success_rate": 0.867,
+      "over_force_rate": 0.1,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 3.56,
+      "per_target": {
+        "ch1": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.07
+        },
+        "default": {
+          "success_rate": 0.7,
+          "safe_success_rate": 0.7,
+          "over_force_rate": 0.3,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 6.98
+        },
+        "auto": {
+          "success_rate": 1.0,
+          "safe_success_rate": 0.9,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 2.62
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.02,
+        "cam_rot_deg": 3.0,
+        "cam_fovy_deg": 0.0,
+        "scope_yaw_deg": 0.0,
+        "degrade": false
+      }
+    },
+    "cam_wide": {
+      "episodes_total": 30,
+      "success_rate": 0.767,
+      "safe_success_rate": 0.733,
+      "over_force_rate": 0.233,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 6.8,
+      "per_target": {
+        "ch1": {
+          "success_rate": 0.8,
+          "safe_success_rate": 0.8,
+          "over_force_rate": 0.2,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 3.96
+        },
+        "default": {
+          "success_rate": 0.5,
+          "safe_success_rate": 0.5,
+          "over_force_rate": 0.5,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 13.85
+        },
+        "auto": {
+          "success_rate": 1.0,
+          "safe_success_rate": 0.9,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 2.59
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.05,
+        "cam_rot_deg": 8.0,
+        "cam_fovy_deg": 2.0,
+        "scope_yaw_deg": 0.0,
+        "degrade": false
+      }
+    },
+    "scope_yaw_3deg": {
+      "episodes_total": 30,
+      "success_rate": 0.767,
+      "safe_success_rate": 0.733,
+      "over_force_rate": 0.233,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 6.44,
+      "per_target": {
+        "ch1": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.09
+        },
+        "default": {
+          "success_rate": 0.4,
+          "safe_success_rate": 0.4,
+          "over_force_rate": 0.6,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 13.03
+        },
+        "auto": {
+          "success_rate": 0.9,
+          "safe_success_rate": 0.8,
+          "over_force_rate": 0.1,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 5.19
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.005,
+        "cam_rot_deg": 0.7,
+        "cam_fovy_deg": 0.0,
+        "scope_yaw_deg": 3.0,
+        "degrade": false
+      }
+    },
+    "scope_yaw_5deg": {
+      "episodes_total": 30,
+      "success_rate": 0.733,
+      "safe_success_rate": 0.733,
+      "over_force_rate": 0.267,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 8.24,
+      "per_target": {
+        "ch1": {
+          "success_rate": 0.8,
+          "safe_success_rate": 0.8,
+          "over_force_rate": 0.2,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 5.58
+        },
+        "default": {
+          "success_rate": 0.4,
+          "safe_success_rate": 0.4,
+          "over_force_rate": 0.6,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 17.88
+        },
+        "auto": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.26
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.005,
+        "cam_rot_deg": 0.7,
+        "cam_fovy_deg": 0.0,
+        "scope_yaw_deg": 5.0,
+        "degrade": false
+      }
+    },
+    "sensor_degrade": {
+      "episodes_total": 30,
+      "success_rate": 0.867,
+      "safe_success_rate": 0.833,
+      "over_force_rate": 0.133,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 4.28,
+      "per_target": {
+        "ch1": {
+          "success_rate": 1.0,
+          "safe_success_rate": 0.9,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 2.27
+        },
+        "default": {
+          "success_rate": 0.6,
+          "safe_success_rate": 0.6,
+          "over_force_rate": 0.4,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 9.14
+        },
+        "auto": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.43
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.005,
+        "cam_rot_deg": 0.7,
+        "cam_fovy_deg": 0.0,
+        "scope_yaw_deg": 0.0,
+        "degrade": true
+      }
+    },
+    "combined_realistic": {
+      "episodes_total": 30,
+      "success_rate": 0.9,
+      "safe_success_rate": 0.9,
+      "over_force_rate": 0.1,
+      "wrong_btn_rate": 0.0,
+      "mean_max_force_N": 3.49,
+      "per_target": {
+        "ch1": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.29
+        },
+        "default": {
+          "success_rate": 0.7,
+          "safe_success_rate": 0.7,
+          "over_force_rate": 0.3,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 7.81
+        },
+        "auto": {
+          "success_rate": 1.0,
+          "safe_success_rate": 1.0,
+          "over_force_rate": 0.0,
+          "wrong_btn_rate": 0.0,
+          "mean_max_force_N": 1.37
+        }
+      },
+      "config": {
+        "cam_pos_m": 0.02,
+        "cam_rot_deg": 3.0,
+        "cam_fovy_deg": 0.0,
+        "scope_yaw_deg": 0.0,
+        "degrade": true
+      }
+    }
+  }
+}
