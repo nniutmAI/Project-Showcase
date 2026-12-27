@@ -1,6 +1,6 @@
 # Y1 六轴机械臂 + LinkerHand O6 灵巧手 示波器视觉力安全按压项目展示
 
-> 本仓库按工程演进顺序系统汇总了 **硬件转接件设计（CAD/DFM）→ 1:1 物理仿真与视觉相机标定 → 力安全强化学习教师策略 → 端到端 RGB-D 视觉学生蒸馏与抗干扰升级 → 真机闭环安全回撤与只读 SCPI 核验** 全链路成果、核心代码、评测数据、工程图纸与演示视频。
+> 本仓库按工程演进顺序系统汇总了 **V1（VLM 语义视觉定位 + 深度校验 + 手眼标定 + SCPI 反思重试）→ V2（硬件转接件 CAD/DFM → 1:1 物理仿真与视觉相机标定 → 力安全强化学习教师策略 → 端到端 RGB-D 视觉学生蒸馏与抗干扰升级 → 真机闭环安全回撤与只读 SCPI 核验）** 全链路成果、核心代码、评测数据、工程图纸与演示视频。
 
 ![Y1 + O6 三键按压与直线安全回撤演示](assets/videos/demo_press_retract_3btns.gif)
 
@@ -22,7 +22,34 @@
 
 ---
 
-## 一、硬件结构设计（Y1 `link6` ↔ LinkerHand O6 右手转接件）
+## 一、V1 版本：VLM 语义定位 + 深度校验 + 手眼标定 + SCPI 反思闭环
+
+在引入强化学习（V2）之前，先搭建了面向真实仪器的 **“大模型语义理解 + 几何深度校验 + 确定性 SCPI 编译与核验”** 完整自主按压与计量检定链路（核心源码见 [`vlm_pipeline/`](vlm_pipeline/)）：
+
+```text
+RGB-D 抓拍
+  → VLM 0～1000 归一化粗定位（紧贴按键帽边缘，过滤背景/显示屏/软键误检）
+  → 局部放大裁剪二次精修（REFINE_CROP_PROMPT）
+  → 冻结本地深度帧三维反投影校验（button_depth / region_depth / region_geometry）
+  → Eye-in-Hand AX=XB 手眼标定坐标变换（handeye_calibration.py）
+  → 3 段安全轨迹 IK（standoff 40 mm → press 2 mm → retreat）
+  → 独立只读 SCPI 状态核验（C1:TRA? / C2:TRA? / TDIV? 等）
+  → 失败反思重试与 JSON 证据归档（y1_visual_press.py）
+```
+
+- **文档 RAG / VLM 提示词与响应契约**：[`vlm_pipeline/prompts_templates.py`](vlm_pipeline/prompts_templates.py)、[`vlm_pipeline/prompts_contracts.py`](vlm_pipeline/prompts_contracts.py) 与确定性参数/单位/范围编译器 [`vlm_pipeline/scpi_compiler.py`](vlm_pipeline/scpi_compiler.py)。
+- **V1（VLM）vs V2（力安全 RL + 端到端 RGB-D 视觉学生）对比**：
+
+| 对比维度 | **V1：VLM + 深度校验 + 3 段 IK** | **V2：力安全 RL + 端到端 RGB-D 视觉伺服** |
+| :--- | :--- | :--- |
+| **定位泛化能力** | 强语义理解，支持任意自然语言指代与新面板按键 | 专注示波器高频核心键（`CH1` / `Default` / `Auto`） |
+| **实时性与频率** | 依赖大模型 API（秒级响应），开环 3 段 IK 执行 | **CUDA `1.13 ms`（`882 Hz`）/ CPU `2.35 ms`（`425 Hz`）** 闭环 |
+| **接触力安全与避障** | 依赖标定与位置精度，狭窄夹缝易擦碰 | 原生接触力约束（均值 **`2.6～3.1 N`**）、平滑正则化与纯 `Jp` `-X` 安全回撤 |
+| **互补关系** | 作为上游**语义规划、首次定位与 SCPI 核验** | 作为下游**柔顺、平滑、防碰撞的灵巧手闭环执行器** |
+
+---
+
+## 二、硬件结构设计（Y1 `link6` ↔ LinkerHand O6 右手转接件）
 
 针对 Y1 末端法兰与 LinkerHand O6 右手无法直接装配、且底部 `XT30(2+2)` 电源信号插头需要走线冗余空间的问题，设计了两段式齐平转接组件（详见 [`docs/ADAPTER_README.md`](docs/ADAPTER_README.md)）：
 
@@ -43,7 +70,7 @@
 
 ---
 
-## 二、物理仿真建模与视觉相机标定
+## 三、物理仿真建模与视觉相机标定
 
 在 MuJoCo 中集成 Y1 六轴机械臂、Ø57 转接件 STL、LinkerHand O6 右手 URDF（6 主动关节 + 5 联动约束），按实测尺寸建模 **SIGLENT SDS 1102A** 示波器物理面板（抬高 `14.5 cm`）与真实弹簧滑块按键（`ch1`、`default`、`auto`）：
 
@@ -62,7 +89,7 @@
 
 ---
 
-## 三、力安全强化学习教师策略演进
+## 四、力安全强化学习教师策略演进
 
 采用 12 维连续动作（机械臂阻尼最小二乘操作空间控制 `DLS-OSC` + 6 个主动手指增量）与域随机化（DR）训练 PPO 教师策略，核心解决了 **力控失真、积分饱和、姿态倾斜与高频震颤** 四大问题（完整迭代记录见 [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md)）：
 
@@ -72,7 +99,7 @@
 
 ---
 
-## 四、端到端 RGB-D 视觉学生蒸馏与抗干扰升级
+## 五、端到端 RGB-D 视觉学生蒸馏与抗干扰升级
 
 采用 **Spatial-Softmax CNN + 32 维本体/FK + 目标 one-hot** 网络（**无任何特权 3D 目标坐标输入**），配合 **在线 DAgger**、`--shift-pad 4`（DrQ-v2 图像平移增广）与 `--aux-weight 0.1`（训练期 3D 相对坐标辅助监督）蒸馏视觉学生策略。
 
@@ -124,7 +151,7 @@
 
 ---
 
-## 五、真机闭环安全落地（Task 5）
+## 六、真机闭环安全落地（Task 5）
 
 实现独立隔离模块 [`code/deploy_closed_loop.py`](code/deploy_closed_loop.py)，打通 **“接近按压 → 沿 `-X` 直线安全回撤 → 只读远程 SCPI 核验”** 全流程：
 
@@ -139,11 +166,19 @@
 
 ---
 
-## 六、仓库目录结构
+## 七、仓库目录结构
 
 ```text
 Project-Showcase/
 ├── README.md                                  # 项目全链路总结（本文件）
+├── vlm_pipeline/                              # V1 版本：VLM 视觉定位、深度校验、手眼标定、SCPI 编译与闭环按压
+│   ├── button_localization.py                 # VLM 0-1000 粗定位 + 局部放大精修
+│   ├── button_depth.py / region_depth.py      # 冻结深度帧三维反投影校验
+│   ├── region_geometry.py / rgbd_analysis.py  # 几何计算与 RGB-D 分析
+│   ├── handeye_calibration.py                 # Eye-in-Hand AX=XB 手眼标定
+│   ├── y1_visual_press.py / y1_motion_preview.py  # 3 段安全轨迹 IK + SCPI 核验与反思重试
+│   ├── scpi_compiler.py                       # 参数绑定、单位换算与 SCPI 编译
+│   └── prompts_templates.py / prompts_contracts.py # 文档 RAG/VLM 提示词与响应契约
 ├── assets/
 │   ├── videos/                                # 三键按压 + -X 安全回撤演示 MP4 / GIF
 │   ├── cad/                                   # 爆炸装配图、剖面图、工程图、3D 渲染
