@@ -54,9 +54,9 @@ RGB-D 抓拍
 ### 手眼标定 $AX=XB$ 解耦最小二乘求解
 对满足相对旋转角 $> 2^\circ$ 的位姿对 $(i, j)$，构造机械臂运动 $A_{ij} = G_j^{-1} G_i$ 与标定板运动 $B_{ij} = C_j C_i^{-1}$，先采用鲁棒损失 `soft_l1` 在 $\mathrm{SO}(3)$ 上求解旋转矩阵 $R_X$，再线性解算平移 $t_X$（见 [`vlm_pipeline/handeye_calibration.py`](vlm_pipeline/handeye_calibration.py)）：
 
-$$
-\min_{\omega \in \mathbb{R}^3} \sum_{(i,j)} \rho_{\text{soft\_l1}}\!\left(\left\| R_{A_{ij}} \exp([\omega]_\times) - \exp([\omega]_\times) R_{B_{ij}} \right\|_F^2\right)
-$$
+```math
+\min_{\omega \in \mathbb{R}^3} \sum_{(i,j)} \rho_{\mathrm{soft\_l1}}\left(\left\| R_{A_{ij}} \exp([\omega]_\times) - \exp([\omega]_\times) R_{B_{ij}} \right\|_F^2\right)
+```
 
 ### V1（VLM 定位）vs V2（力安全 RL + 视觉伺服）对比
 
@@ -76,24 +76,25 @@ $$
 控制器采用 **阻尼最小二乘操作空间控制（`DLS-OSC`）+ 精确零空间水平姿态投影 + 防积分饱和限幅**（见 [`code/oscilloscope_env.py`](code/oscilloscope_env.py)）：
 
 ### 1. 主任务：食指指尖位置阻尼最小二乘逆解
-$$
-J_p^\dagger = J_p^\top \left(J_p J_p^\top + \lambda^2 I_3\right)^{-1}, \qquad \Delta q_{\text{pos}} = J_p^\dagger \left(0.012 \, a_{0:3}\right)
-$$
+```math
+J_p^\dagger = J_p^\top (J_p J_p^\top + \lambda^2 I_3)^{-1}, \qquad \Delta q_{\mathrm{pos}} = J_p^\dagger (0.012 a_{0:3})
+```
 其中阻尼系数 $\lambda = 0.035$，有效抑制接近奇异位形时的关节速度爆炸。
 
 ### 2. 零空间次任务：水平切入姿态与舒适构型
 定义 `link6` 前向轴 $x_{\text{link6}}$ 与世界 $+X$ 方向（垂直面板方向）的姿态误差 $e_{\text{ori}} = x_{\text{link6}} \times [1, 0, 0]^\top$，在精确零空间投影矩阵 $N = I_6 - J_p^{\text{exact}} J_p$（$J_p^{\text{exact}} = J_p^\top(J_p J_p^\top + 10^{-6}I_3)^{-1}$）内叠加水平对齐、默认构型回归与腕部微调：
 
-$$
-\Delta q_{\text{arm}} = \mathrm{clip}\!\Big(\Delta q_{\text{pos}} + N \big(\underbrace{0.35 J_r^\top e_{\text{ori}}}_{\text{水平姿态}} + \underbrace{0.05(q_{\text{home}} - q_{\text{arm}})}_{\text{舒适构型}} + \Delta q_{\text{user}}\big),\; -\delta_{\max},\; \delta_{\max}\Big)
-$$
+```math
+\Delta q_{\mathrm{arm}} = \mathrm{clip}\left(\Delta q_{\mathrm{pos}} + N \left(0.35 J_r^\top e_{\mathrm{ori}} + 0.05 (q_{\mathrm{home}} - q_{\mathrm{arm}}) + \Delta q_{\mathrm{user}}\right),\; -\delta_{\max},\; \delta_{\max}\right)
+```
+（其中 $0.35 J_r^\top e_{\mathrm{ori}}$ 为水平姿态对齐项，$0.05 (q_{\mathrm{home}} - q_{\mathrm{arm}})$ 为舒适构型回归项。）
 
 ### 3. 防积分饱和（Anti-Windup）
 每次直接相对于**当前实际关节角** $q_{\text{arm}}, q_{\text{hand}}$ 限幅下发目标指令，避免指尖抵住面板后指令持续累加把接触力顶爆：
 
-$$
-q_{\text{arm}}^{\text{cmd}} = q_{\text{arm}} + \Delta q_{\text{arm}}, \qquad q_{\text{hand}}^{\text{cmd}} = \mathrm{clip}\!\left(q_{\text{point}} + 0.22 \, a_{6:12},\; q_{\text{hand}} - 0.18,\; q_{\text{hand}} + 0.18\right)
-$$
+```math
+q_{\mathrm{arm}}^{\mathrm{cmd}} = q_{\mathrm{arm}} + \Delta q_{\mathrm{arm}}, \qquad q_{\mathrm{hand}}^{\mathrm{cmd}} = \mathrm{clip}\left(q_{\mathrm{point}} + 0.22 a_{6:12},\; q_{\mathrm{hand}} - 0.18,\; q_{\mathrm{hand}} + 0.18\right)
+```
 
 其中臂关节单步限幅 $\delta_{\max} = [0.025, 0.025, 0.028, 0.036, 0.040, 0.045]\text{ rad}$。
 
@@ -114,31 +115,31 @@ $$
 ### 1. 两阶段走廊势能塑形（先对准再垂直压入）
 在目标按键正前方 `4.8 cm` 处设置过渡锚点 $p_{\text{st}} = p_{\text{tgt}} - [0.048, 0, 0]^\top$，按面内偏差 $\|p_{\text{idx},yz} - p_{\text{tgt},yz}\|_2$ 平滑切换“先绕行对准 $p_{\text{st}}$”与“再直插目标 $p_{\text{tgt}}$”：
 
-$$
+```math
 \begin{aligned}
-d_{\text{direct}} &= \|p_{\text{idx}} - p_{\text{tgt}}\|_2, \qquad d_{\text{via}} = \|p_{\text{idx}} - p_{\text{st}}\|_2 + \|p_{\text{st}} - p_{\text{tgt}}\|_2 \\
-\alpha &= \mathrm{clip}\!\left(\frac{\|p_{\text{idx},yz} - p_{\text{tgt},yz}\|_2 - 0.004}{0.006},\; 0,\; 1\right) \\
-\Phi(s) &= -\big(\alpha \, d_{\text{via}} + (1 - \alpha) \, d_{\text{direct}}\big), \qquad r_{\text{pbrs}} = 55.0 \big(\Phi(s') - \Phi(s)\big)
+d_{\mathrm{direct}} &= \|p_{\mathrm{idx}} - p_{\mathrm{tgt}}\|_2, \qquad d_{\mathrm{via}} = \|p_{\mathrm{idx}} - p_{\mathrm{st}}\|_2 + \|p_{\mathrm{st}} - p_{\mathrm{tgt}}\|_2 \\
+\alpha &= \mathrm{clip}\left(\frac{\|p_{\mathrm{idx},yz} - p_{\mathrm{tgt},yz}\|_2 - 0.004}{0.006},\; 0,\; 1\right) \\
+\Phi(s) &= -\left(\alpha d_{\mathrm{via}} + (1 - \alpha) d_{\mathrm{direct}}\right), \qquad r_{\mathrm{pbrs}} = 55.0 (\Phi(s') - \Phi(s))
 \end{aligned}
-$$
+```
 
 ### 2. 无封顶接触力惩罚与障碍力拆分
 将总接触力拆分为 **目标按键力** $F_n$ 与 **机箱/旋钮/误触键障碍力** $F_{\text{obs}}$：
 
-$$
+```math
 \begin{aligned}
-r_{\text{force}} &= \max\!\big(-20,\; -0.25 \max(0, F_n - 4.0) - 1.2 \max(0, F_n - 8.0)\big) \\
-r_{\text{obs}} &= \max\!\big(-10,\; -0.80 \, F_{\text{obs}}\big)
+r_{\mathrm{force}} &= \max\left(-20,\; -0.25 \max(0, F_n - 4.0) - 1.2 \max(0, F_n - 8.0)\right) \\
+r_{\mathrm{obs}} &= \max\left(-10,\; -0.80 F_{\mathrm{obs}}\right)
 \end{aligned}
-$$
+```
 一旦 $F_n > 40\text{ N}$ 或 $F_{\text{obs}} > 12\text{ N}$，立即提前终止回合并施加 $r_{\text{term}} = -25.0$ 重罚；触发深度奖励为 $r_{\text{depth}} = 90.0 \, \frac{d_{\text{tgt}} - d_{\text{prev}}}{0.0045}$，姿态倾斜惩罚为 $r_{\text{ori}} = -2.0 (1 - R_{\text{link6},00})$。
 
 ### 3. 训练期原生动作平滑正则化
 实测证明推理端事后加 EMA 低通滤波会引发状态分布偏移（安全率 `86.7% → 45.0%`），因此在奖励函数中直接加入动作幅度与二阶抖动（Jerk）惩罚：
 
-$$
-r_{\text{smooth}} = -0.02 \, \|a_t\|_2^2 - 0.12 \, \|a_t - a_{t-1}\|_2^2
-$$
+```math
+r_{\mathrm{smooth}} = -0.02 \|a_t\|_2^2 - 0.12 \|a_t - a_{t-1}\|_2^2
+```
 
 - **演进结果**：
   - 早期无力控基线（`r1b_ppo_press_all`）：`70.0%` 成功 / **`315.84 N`**（`ch1` 仅 `30%`）；
@@ -154,15 +155,15 @@ $$
 ### 1. 可微二维空间 Softmax 关键点提取（`SpatialSoftmax2D`）
 对卷积特征图 $f \in \mathbb{R}^{C \times H \times W}$ 沿空间维度归一化，输出亚像素级二维关键点期望坐标：
 
-$$
-p_{c,h,w} = \frac{\exp(f_{c,h,w} / \tau)}{\sum_{h',w'} \exp(f_{c,h',w'} / \tau)}, \qquad (\hat{x}_c, \hat{y}_c) = \left(\sum_{h,w} p_{c,h,w} \, x_w,\; \sum_{h,w} p_{c,h,w} \, y_h\right)
-$$
+```math
+p_{c,h,w} = \frac{\exp(f_{c,h,w} / \tau)}{\sum_{h',w'} \exp(f_{c,h',w'} / \tau)}, \qquad \hat{x}_c = \sum_{h,w} p_{c,h,w} x_w, \qquad \hat{y}_c = \sum_{h,w} p_{c,h,w} y_h
+```
 配合 DrQ-v2 风格的 **`±4 px` 随机平移增广**（`--shift-pad 4`），逼迫网络学习“指尖—按键”相对视觉伺服而非死记绝对像素坐标。
 
 ### 2. 加权动作蒸馏 + 3D 相对坐标辅助监督损失
-$$
-\mathcal{L} = \frac{1}{12} \sum_{k=1}^{12} w_k \left[\mathrm{SmoothL1}_{\beta=0.05}(\hat{a}_k, a_k^\star) + 0.5(\hat{a}_k - a_k^\star)^2\right] + \lambda_{\text{aux}} \mathrm{SmoothL1}_{\beta=0.1}\!\left(\hat{\Delta p},\; \frac{p_{\text{tgt}} - p_{\text{idx}}}{0.05}\right)
-$$
+```math
+\mathcal{L} = \frac{1}{12} \sum_{k=1}^{12} w_k \left(\mathrm{SmoothL1}_{\beta=0.05}(\hat{a}_k, a_k^*) + 0.5(\hat{a}_k - a_k^*)^2\right) + \lambda_{\mathrm{aux}} \mathrm{SmoothL1}_{\beta=0.1}\left(\hat{\Delta p},\; \frac{p_{\mathrm{tgt}} - p_{\mathrm{idx}}}{0.05}\right)
+```
 其中动作权重 $w = [2.5, 2.5, 2.5, 1, 1, 1, 0.5, \dots, 0.5]$（优先保住末端 `XYZ` 精度），辅助权重 $\lambda_{\text{aux}} = 0.1$，每轮余弦退火学习率按 $\eta_r = \eta_0 \cdot 0.85^r$ 衰减。
 
 ### 3. 多随机种子 180 回合封表评测（`seeds = 2026 / 2027 / 2028`）
@@ -220,9 +221,9 @@ $$
 ### 纯位置阻尼雅可比 `-X` 直线回撤
 初版直接复用 `DLS-OSC` 回撤时，零空间姿态拉回导致 `4.6～5.9 mm` 侧向漂移并擦碰周边旋钮（`10.6～17.7 N`）。改为**冻结手指关节 + 纯位置阻尼雅可比 $J_p$（移除零空间偏移）**：
 
-$$
-\Delta x = \mathrm{clip}\!\big(p_{\text{wp}} - p_{\text{idx}},\; -0.0025,\; 0.0025\big), \qquad \Delta q_{\text{arm}} = \mathrm{clip}\!\left(J_p^\top (J_p J_p^\top + 0.04^2 I_3)^{-1} \Delta x,\; -0.025,\; 0.025\right)
-$$
+```math
+\Delta x = \mathrm{clip}(p_{\mathrm{wp}} - p_{\mathrm{idx}},\; -0.0025,\; 0.0025), \qquad \Delta q_{\mathrm{arm}} = \mathrm{clip}\left(J_p^\top (J_p J_p^\top + 0.04^2 I_3)^{-1} \Delta x,\; -0.025,\; 0.025\right)
+```
 其中 $p_{\text{wp}} = p_{\text{start}} - [0.050, 0, 0]^\top$，$q_{\text{hand}}^{\text{cmd}} = q_{\text{hand}}^{\text{hold}}$。实测侧向漂移降至 **`1.48～1.54 mm`**，回撤安全率达 **`100.0%`（30/30）**。
 
 | 评测模型（中文说明 / 英文代号） | 按压安全率 | `-X` 回撤安全率 | SCPI 核验率 | 平均回撤距离 | 平均 YZ 漂移 | 回撤最大障碍力 |
