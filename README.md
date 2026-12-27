@@ -85,14 +85,14 @@ $$
 定义 `link6` 前向轴 $x_{\text{link6}}$ 与世界 $+X$ 方向（垂直面板方向）的姿态误差 $e_{\text{ori}} = x_{\text{link6}} \times [1, 0, 0]^\top$，在精确零空间投影矩阵 $N = I_6 - J_p^{\text{exact}} J_p$（$J_p^{\text{exact}} = J_p^\top(J_p J_p^\top + 10^{-6}I_3)^{-1}$）内叠加水平对齐、默认构型回归与腕部微调：
 
 $$
-\Delta q_{\text{arm}} = \operatorname{clip}\!\Big(\Delta q_{\text{pos}} + N \big(\underbrace{0.35 J_r^\top e_{\text{ori}}}_{\text{水平姿态}} + \underbrace{0.05(q_{\text{home}} - q_{\text{arm}})}_{\text{舒适构型}} + \Delta q_{\text{user}}\big),\; -\delta_{\max},\; \delta_{\max}\Big)
+\Delta q_{\text{arm}} = \mathrm{clip}\!\Big(\Delta q_{\text{pos}} + N \big(\underbrace{0.35 J_r^\top e_{\text{ori}}}_{\text{水平姿态}} + \underbrace{0.05(q_{\text{home}} - q_{\text{arm}})}_{\text{舒适构型}} + \Delta q_{\text{user}}\big),\; -\delta_{\max},\; \delta_{\max}\Big)
 $$
 
 ### 3. 防积分饱和（Anti-Windup）
 每次直接相对于**当前实际关节角** $q_{\text{arm}}, q_{\text{hand}}$ 限幅下发目标指令，避免指尖抵住面板后指令持续累加把接触力顶爆：
 
 $$
-q_{\text{arm}}^{\text{cmd}} = q_{\text{arm}} + \Delta q_{\text{arm}}, \qquad q_{\text{hand}}^{\text{cmd}} = \operatorname{clip}\!\left(q_{\text{point}} + 0.22 \, a_{6:12},\; q_{\text{hand}} - 0.18,\; q_{\text{hand}} + 0.18\right)
+q_{\text{arm}}^{\text{cmd}} = q_{\text{arm}} + \Delta q_{\text{arm}}, \qquad q_{\text{hand}}^{\text{cmd}} = \mathrm{clip}\!\left(q_{\text{point}} + 0.22 \, a_{6:12},\; q_{\text{hand}} - 0.18,\; q_{\text{hand}} + 0.18\right)
 $$
 
 其中臂关节单步限幅 $\delta_{\max} = [0.025, 0.025, 0.028, 0.036, 0.040, 0.045]\text{ rad}$。
@@ -117,7 +117,7 @@ $$
 $$
 \begin{aligned}
 d_{\text{direct}} &= \|p_{\text{idx}} - p_{\text{tgt}}\|_2, \qquad d_{\text{via}} = \|p_{\text{idx}} - p_{\text{st}}\|_2 + \|p_{\text{st}} - p_{\text{tgt}}\|_2 \\
-\alpha &= \operatorname{clip}\!\left(\frac{\|p_{\text{idx},yz} - p_{\text{tgt},yz}\|_2 - 0.004}{0.006},\; 0,\; 1\right) \\
+\alpha &= \mathrm{clip}\!\left(\frac{\|p_{\text{idx},yz} - p_{\text{tgt},yz}\|_2 - 0.004}{0.006},\; 0,\; 1\right) \\
 \Phi(s) &= -\big(\alpha \, d_{\text{via}} + (1 - \alpha) \, d_{\text{direct}}\big), \qquad r_{\text{pbrs}} = 55.0 \big(\Phi(s') - \Phi(s)\big)
 \end{aligned}
 $$
@@ -161,7 +161,7 @@ $$
 
 ### 2. 加权动作蒸馏 + 3D 相对坐标辅助监督损失
 $$
-\mathcal{L} = \frac{1}{12} \sum_{k=1}^{12} w_k \left[\operatorname{SmoothL1}_{\beta=0.05}(\hat{a}_k, a_k^\star) + 0.5(\hat{a}_k - a_k^\star)^2\right] + \lambda_{\text{aux}} \operatorname{SmoothL1}_{\beta=0.1}\!\left(\hat{\Delta p},\; \frac{p_{\text{tgt}} - p_{\text{idx}}}{0.05}\right)
+\mathcal{L} = \frac{1}{12} \sum_{k=1}^{12} w_k \left[\mathrm{SmoothL1}_{\beta=0.05}(\hat{a}_k, a_k^\star) + 0.5(\hat{a}_k - a_k^\star)^2\right] + \lambda_{\text{aux}} \mathrm{SmoothL1}_{\beta=0.1}\!\left(\hat{\Delta p},\; \frac{p_{\text{tgt}} - p_{\text{idx}}}{0.05}\right)
 $$
 其中动作权重 $w = [2.5, 2.5, 2.5, 1, 1, 1, 0.5, \dots, 0.5]$（优先保住末端 `XYZ` 精度），辅助权重 $\lambda_{\text{aux}} = 0.1$，每轮余弦退火学习率按 $\eta_r = \eta_0 \cdot 0.85^r$ 衰减。
 
@@ -221,7 +221,7 @@ $$
 初版直接复用 `DLS-OSC` 回撤时，零空间姿态拉回导致 `4.6～5.9 mm` 侧向漂移并擦碰周边旋钮（`10.6～17.7 N`）。改为**冻结手指关节 + 纯位置阻尼雅可比 $J_p$（移除零空间偏移）**：
 
 $$
-\Delta x = \operatorname{clip}\!\big(p_{\text{wp}} - p_{\text{idx}},\; -0.0025,\; 0.0025\big), \qquad \Delta q_{\text{arm}} = \operatorname{clip}\!\left(J_p^\top (J_p J_p^\top + 0.04^2 I_3)^{-1} \Delta x,\; -0.025,\; 0.025\right)
+\Delta x = \mathrm{clip}\!\big(p_{\text{wp}} - p_{\text{idx}},\; -0.0025,\; 0.0025\big), \qquad \Delta q_{\text{arm}} = \mathrm{clip}\!\left(J_p^\top (J_p J_p^\top + 0.04^2 I_3)^{-1} \Delta x,\; -0.025,\; 0.025\right)
 $$
 其中 $p_{\text{wp}} = p_{\text{start}} - [0.050, 0, 0]^\top$，$q_{\text{hand}}^{\text{cmd}} = q_{\text{hand}}^{\text{hold}}$。实测侧向漂移降至 **`1.48～1.54 mm`**，回撤安全率达 **`100.0%`（30/30）**。
 
