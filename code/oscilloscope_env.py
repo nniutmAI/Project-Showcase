@@ -14,11 +14,19 @@ import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 from gymnasium import spaces  # noqa: E402
 
-from y1_o6_model import ACTIVE_O6_JOINTS, DEFAULT_CTRL, build_y1_o6_model  # noqa: E402
+from y1_o6_model import (  # noqa: E402
+    ACTIVE_O6_JOINTS,
+    ALL8_KNOB_SPECS,
+    ALL24_BUTTON_SPECS,
+    DEFAULT_CTRL,
+    build_y1_o6_model,
+)
 
 BUTTON_TARGETS = ("ch1", "default", "auto")
 KNOB_TARGETS = ("volts", "sec", "pos")
-KNOB_DIAMETERS = {"volts": 0.022, "sec": 0.022, "pos": 0.014}
+ALL24_BUTTON_TARGETS = tuple(k for k, *_ in ALL24_BUTTON_SPECS)
+ALL8_KNOB_TARGETS = tuple(k for k, *_ in ALL8_KNOB_SPECS)
+KNOB_DIAMETERS = {k: 2.0 * rad for k, _, _, rad, _, _ in ALL8_KNOB_SPECS}
 POINT_HAND_POSE = np.array([1.15, 0.48, 0.0, 1.55, 1.55, 1.55], dtype=np.float64)
 STANDOFF_X = 0.324
 ARM_WINDUP = np.array([0.025, 0.025, 0.028, 0.036, 0.040, 0.045], dtype=np.float64)
@@ -69,13 +77,27 @@ class OscilloscopeEnv(gym.Env):
         domain_rand: bool = True,
         reward_cfg: dict | None = None,
         render_mode: str | None = None,
+        layout: str = "3btn",
+        allowed_targets: tuple[str, ...] | None = None,
     ) -> None:
         super().__init__()
         if task not in ("press", "turn"):
             raise ValueError(f"Unknown task: {task}")
-        valid_tgts = BUTTON_TARGETS if task == "press" else KNOB_TARGETS
-        if target != "all" and target not in valid_tgts:
-            raise ValueError(f"Invalid target '{target}' for task '{task}'")
+        if layout not in ("3btn", "all24"):
+            raise ValueError(f"Unknown layout: {layout}")
+        self.layout = layout
+        self.all_buttons = BUTTON_TARGETS if layout == "3btn" else ALL24_BUTTON_TARGETS
+        self.all_knobs = KNOB_TARGETS if layout == "3btn" else ALL8_KNOB_TARGETS
+        base_tgts = self.all_buttons if task == "press" else self.all_knobs
+        if allowed_targets is not None:
+            bad = [t for t in allowed_targets if t not in base_tgts]
+            if bad:
+                raise ValueError(f"Invalid allowed_targets for layout={layout}: {bad}")
+            valid_tgts = tuple(allowed_targets)
+        else:
+            valid_tgts = base_tgts
+        if target != "all" and target not in base_tgts:
+            raise ValueError(f"Invalid target '{target}' for task '{task}' (layout={layout})")
 
         self.task, self.target_spec = task, target
         self.valid_targets = valid_tgts
@@ -84,7 +106,7 @@ class OscilloscopeEnv(gym.Env):
         self.domain_rand, self.render_mode = domain_rand, render_mode
         self.cfg = {**DEFAULT_REWARD_CFG, **(reward_cfg or {})}
 
-        self.model = build_y1_o6_model(include_adapter=True, include_oscilloscope=True)
+        self.model = build_y1_o6_model(include_adapter=True, include_oscilloscope=True, layout=layout)
         self.data = mujoco.MjData(self.model)
         self._init_ids()
 
@@ -113,9 +135,9 @@ class OscilloscopeEnv(gym.Env):
         hand_jids = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, jn) for jn, _, _ in ACTIVE_O6_JOINTS]
         self._act_qadr = np.array([m.jnt_qposadr[j] for j in arm_jids + hand_jids], dtype=int)
         self._act_vadr = np.array([m.jnt_dofadr[j] for j in arm_jids + hand_jids], dtype=int)
-        self._btn_jid = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"j_btn_{k}") for k in BUTTON_TARGETS}
+        self._btn_jid = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"j_btn_{k}") for k in self.all_buttons}
         self._btn_qadr = {k: int(m.jnt_qposadr[j]) for k, j in self._btn_jid.items()}
-        self._knob_jid = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"j_knob_{k}") for k in KNOB_TARGETS}
+        self._knob_jid = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"j_knob_{k}") for k in self.all_knobs}
         self._knob_dof = {k: int(m.jnt_dofadr[j]) for k, j in self._knob_jid.items()}
         self._knob_qadr = {k: int(m.jnt_qposadr[j]) for k, j in self._knob_jid.items()}
         self._sid_idx = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "o6_site_index_tip")
@@ -124,17 +146,17 @@ class OscilloscopeEnv(gym.Env):
         self._link6_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "link6")
         self._sid_thm = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "o6_site_thumb_tip")
         self._bid_idx = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "o6_rh_index_distal")
-        self._btn_sids = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"site_btn_{k}") for k in BUTTON_TARGETS}
-        self._knob_sids = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"site_knob_{k}") for k in KNOB_TARGETS}
+        self._btn_sids = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"site_btn_{k}") for k in self.all_buttons}
+        self._knob_sids = {k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"site_knob_{k}") for k in self.all_knobs}
         self._scope_body_ids = {
             b for b in range(m.nbody)
             if (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b) or "").startswith(("oscilloscope", "btn_", "knob_"))
         }
         self._btn_body_ids = {
-            k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"btn_{k}") for k in BUTTON_TARGETS
+            k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"btn_{k}") for k in self.all_buttons
         }
         self._knob_body_ids = {
-            k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"knob_{k}") for k in KNOB_TARGETS
+            k: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"knob_{k}") for k in self.all_knobs
         }
 
     def _target_sid(self) -> int:
@@ -167,8 +189,18 @@ class OscilloscopeEnv(gym.Env):
         p_idx = self.data.site_xpos[self._sid_idx]
         p_thm = self.data.site_xpos[self._sid_thm]
         p_tgt_noisy = self.data.site_xpos[self._target_sid()] + self._tgt_noise
-        btns = np.array([self.data.qpos[self._btn_qadr[k]] for k in BUTTON_TARGETS], dtype=np.float64)
-        knobs = np.array([self.data.qpos[self._knob_qadr[k]] for k in KNOB_TARGETS], dtype=np.float64)
+        if self.layout == "3btn":
+            btns = np.array([self.data.qpos[self._btn_qadr[k]] for k in BUTTON_TARGETS], dtype=np.float64)
+            knobs = np.array([self.data.qpos[self._knob_qadr[k]] for k in KNOB_TARGETS], dtype=np.float64)
+        else:
+            d_curr_btn = float(self.data.qpos[self._btn_qadr[self.current_target]]) if self.task == "press" else 0.0
+            d_other_max = max(
+                (float(self.data.qpos[self._btn_qadr[k]]) for k in self.all_buttons if k != self.current_target),
+                default=0.0,
+            )
+            d_curr_knob = float(self.data.qpos[self._knob_qadr[self.current_target]]) if self.task == "turn" else 0.0
+            btns = np.array([d_curr_btn, d_other_max, 0.0], dtype=np.float64)
+            knobs = np.array([d_curr_knob, 0.0, 0.0], dtype=np.float64)
         prog = float(self._step_count) / float(self.max_steps)
         extra = np.array([min(f_n / 10.0, 5.0), prog], dtype=np.float64)
         return np.concatenate([q_act, dq_act, p_idx, p_thm, p_tgt_noisy, p_tgt_noisy - p_idx, p_tgt_noisy - p_thm, btns, knobs, extra]).astype(np.float32)
@@ -235,7 +267,7 @@ class OscilloscopeEnv(gym.Env):
             self._prev_depth = d_tgt
             wrong_hit = any(
                 self.data.qpos[self._btn_qadr[k]] > 0.0003
-                for k in BUTTON_TARGETS
+                for k in self.all_buttons
                 if k != self.current_target
             )
             r_wrong = c["press_wrong"] if wrong_hit else 0.0

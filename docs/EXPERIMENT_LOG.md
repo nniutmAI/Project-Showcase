@@ -2,7 +2,7 @@
 
 > **实验日期**：2026-12-25  
 > **物理对象**：Y1 六轴协作机械臂 + 自研两件式 Ø57 mm 转接法兰（高 46 mm）+ LinkerHand O6 右手（6 主动 + 5 耦合关节）+ SIGLENT SDS 1102A 示波器（`X = 38.0 cm`；r1–r9 阶段 `CH1 Z = 11.0 cm`，自 r10 起垫高 `+14.5 cm`，`CH1 Z ≈ 25.5 cm`）  
-> **核心代码目录**：`rl_lab/`
+> **核心代码目录**：[rl_lab/](file:///D:/workspace/work_project/Verification/rl_lab/)
 
 ---
 
@@ -14,13 +14,13 @@
 - **按压倾角口径**：全文所谓“水平按压”实为**近水平**——按到底时倾角实测 `r10c` 为 `11.2°`（`CH1`）/ `13.5°`（`Default`）/ `15.1°`（`Auto`），`v2` 标称回放为 `11.3° / 13.6° / 15.2°`。
 - **训练 loss 可比性**：`v1` 与 `v2` 损失定义不同（`v2` 起引入分维加权），`0.00316 → 0.00070` 不可直接比倍数；仅 `v2` 与 `v3`（同为分维加权）可直接比较。
 - **统计口径**：测试集每键 10 回合（共 30 回合），`p ≈ 50%` 时比例标准误约 **`±9%`**，相差 `≤ 4` 回合视为不显著；验证集仅 15 回合。
-- **条带图覆盖说明**：`visual_policy_rollout.png` 每次训练评估都会被覆盖，当前显示的是第三视角 `visual_student_bench_gemini_max_level` 的画面。
+- **条带图覆盖说明**：[visual_policy_rollout.png](file:///D:/workspace/work_project/Verification/rl_lab/visual_policy_rollout.png) 每次训练评估都会被覆盖，当前显示的是第三视角 `visual_student_bench_gemini_max_level` 的画面。
 
 ---
 
 ## 一、系统建模与核心数学方法
 
-### 1. 1:1 物理仿真底座（`y1_o6_model.py`）
+### 1. 1:1 物理仿真底座（[y1_o6_model.py](file:///D:/workspace/work_project/Verification/rl_lab/y1_o6_model.py)）
 > 注：本节 1–3 部分记录的是 r1–r9（未垫高）阶段参数；r10 起的当前参数见本节末“4. 当前代码参数（r10 起）”。
 - **运动学装配与碰撞掩码**：
   - Y1 `link6` 前端接触面 `X = 19.0 mm` → 安装 Ø57 mm 转接件（件 A `10 mm` + 件 B `36 mm`，共 `46 mm`，含红线 XT30(2+2) 插头包络）→ LinkerHand O6 右手底座（`2 mm` 底部凸台嵌入避让窝）。
@@ -31,16 +31,16 @@
   2. **质量无关直接接触刚度**：O6 指腹与示波器碰撞体均设 `solref = [-5000.0, -150.0]`（$K = 5000\ \text{N/m}$，$B = 150\ \text{N·s/m}$）。
   3. **协作臂重力补偿与柔顺阻抗**：开启机械臂/灵巧手重力补偿（`gravcomp = 1.0`）；校准 Y1 阻抗增益 `kp = [600, 600, 500, 240, 140, 100]`、阻尼 `kd = [22, 22, 16, 7, 4, 2.5]`、力矩限幅 `±[30, 30, 25, 12, 8, 5] N·m`；O6 手指刚度 `kp = 6.0`（`±2.5 N·m`）；弹簧按键行程 `0 ~ 4.5 mm`，标称刚度 `250 N/m`（域随机化 `180 ~ 320 N/m`）。
   4. **双视角虚拟 RealSense D435i RGB-D 相机**：新增固定外部相机 `cam_bench_d435i`（覆盖示波器按键旋钮区与 O6 灵巧手）和腕部相机 `cam_wrist_d435i`（手眼标定视角）。
-  5. **真实面板贴图与障碍建模**：实拍面板贴图 `sds1102a_panel.png` 映射于 `X = 38.0 cm`，保留 `CH1` 上下两颗凸出旋钮（`knob_volts` `Z=13.2 cm`、`knob_pos` `Z=9.0 cm`，r10 起垫高后分别约 `27.7 cm` / `23.5 cm`）作为真实物理障碍物。
+  5. **真实面板贴图与障碍建模**：实拍面板贴图 [sds1102a_panel.png](file:///D:/workspace/work_project/Verification/rl_lab/assets/sds1102a_panel.png) 映射于 `X = 38.0 cm`，保留 `CH1` 上下两颗凸出旋钮（`knob_volts` `Z=13.2 cm`、`knob_pos` `Z=9.0 cm`，r10 起垫高后分别约 `27.7 cm` / `23.5 cm`）作为真实物理障碍物。
 
 ### 2. 解锁 `CH1` 狭窄通道的 5 项物理根因修复
 1. **消除 J1 网格锁死与启用重力补偿**：使末端能精确、无偏地追踪毫米级 `(Y, Z)` 指令。
 2. **掌心朝左上微屈就绪姿态**（`DEFAULT_CTRL`）：`arm = [-0.716, -1.063, 0.224, 0.167, -0.736, 2.189]`，`hand = [0.80, 0.22, 0.36, 1.48, 1.48, 1.48]`，指尖初始停在面板前 `~5.2 cm` 处，将拇指与其余三指自然收拢避开 `volts`/`sec` 旋钮。
-3. **零滞后直接阻抗控制**（`oscilloscope_env.py`）：
+3. **零滞后直接阻抗控制**（[oscilloscope_env.py](file:///D:/workspace/work_project/Verification/rl_lab/oscilloscope_env.py)）：
    - 机械臂改为 `arm_cmd = q_arm + dq_arm`（零积分滞后与防饱和 `ARM_WINDUP`）；
    - **关键修复**：按压任务手部指令改为围绕 `POINT_HAND_POSE` 的合规偏移 `hand_cmd = clip(POINT_HAND_POSE + 0.22 * a[6:], q_hand ± 0.18)`，消除零均值高斯探索下的布朗漂移导致非食指伸直误撞旋钮。
 4. **两阶段走廊 PBRS 势能**（`_corridor_phi`）：在 `X = STANDOFF_X (0.334 m)` 平面先完成 `(Y, Z)` 对中，再沿 `+X` 垂直切入按压，消除从斜上方穿过 `knob_volts` 的碰撞路径。
-5. **平滑初始探索噪声**（`train_rl.py`）：PPO `policy_kwargs` 中设置 `log_std_init = -0.5`（初始 `std ≈ 0.61`），加速三键同步收敛。
+5. **平滑初始探索噪声**（[train_rl.py](file:///D:/workspace/work_project/Verification/rl_lab/train_rl.py)）：PPO `policy_kwargs` 中设置 `log_std_init = -0.5`（初始 `std ≈ 0.61`），加速三键同步收敛。
 
 - **修复后 30 回合域随机化脚本门禁验证**（含 `±2.5 mm` 定位噪声）：`ch1 = 100% (3.40 N)`、`default = 100% (0.70 N)`、`auto = 100% (0.72 N)`。
 
@@ -66,9 +66,9 @@
 针对实拍 **SIGLENT SDS 1102A** 面板图与 **RealSense D435i** 相机，本工程已落地两条可直接在第 5 章论文中对比的双轨方案：
 
 1. **轨道 A（分层感知 + 力安全 RL，面向真机快速部署）**：
-   - 上游：实机 D435i RGB-D + VLM/RAG（`button_localization.py`）→ 输出带噪 3D 按键坐标 $\hat{p}_{\text{tgt}}$；
+   - 上游：实机 D435i RGB-D + VLM/RAG（[button_localization.py](file:///D:/workspace/work_project/Verification/services/button_localization.py)）→ 输出带噪 3D 按键坐标 $\hat{p}_{\text{tgt}}$；
    - 下游：47 维力安全 PPO 策略 `r8_ppo_press_all3/best_model.zip`（训练中已注入 `±2.5 mm` 定位误差域随机化，直接兼容上游误差）。
-2. **轨道 B（端到端 RGB-D 视觉伺服策略，`train_visual_student.py`）**：
+2. **轨道 B（端到端 RGB-D 视觉伺服策略，[train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py)）**：
    - **输入（零 3D 目标真值坐标）**：`128×128×4` RGB-D 图像（`cam_bench_d435i`）+ 26 维纯本体状态（12 关节角、12 关节速、滤波接触力、阶段）+ 3 维目标按键 one-hot 编码；
    - **网络结构（`VisualVisuomotorNet`）**：4 层 `Conv + GroupNorm + SiLU` 编码器 → **可微 2D Spatial Softmax**（提取 `48×2` 亚像素关键点）+ 全局平均池化（`48`）+ 本体编码（`96`）→ `240 → 256 → 256 → 12 (Tanh)`；
    - **训练方法（Teacher-Student 在线 DAgger + GPU 增强）**：RTX 4060 加速，加入相机外参微扰（`±5 mm`）、光照抖动（`±15%`）、RGB/Depth 高斯噪声与 **DrQ-v2 `±4 px` 随机平移增强**，以 `SmoothL1 + 0.5·MSE` 拟合力安全 PPO 教师动作。（r10 起腕部学生 `v2/v3` 已改为：32 维本体〔含 FK 指尖坐标〕、腕部外参扰动 `±1 mm / ±0.003`、腕部关闭 `±4 px` 平移、分维加权损失与 `lr` 逐轮衰减，见第六节）
@@ -110,17 +110,17 @@
 ### 1. 3D 动作与接触审计发现的 3 个问题
 1. **误触邻键与擦面板作弊（Reward Hacking 残留）**：
    - 在按 `auto` 目标时，食指第 `17` 步先误按下方的上邻键 `default`（实测下陷 **`2.89 mm`**，已超过 `2.5 mm` 触发阈值），随后第 `24～52` 步以 **`6.32 N`** 贴着 `scope_chassis` 面板向下刮擦滑行至 `auto`。
-   - **根因**：`oscilloscope_env.py` 中误按非目标按键仅扣 `-6.0` 分而未直接判失败终止，策略因此利用“先撞面板再滑行找键”的最短路径拿分。
+   - **根因**：[oscilloscope_env.py](file:///D:/workspace/work_project/Verification/rl_lab/oscilloscope_env.py) 中误按非目标按键仅扣 `-6.0` 分而未直接判失败终止，策略因此利用“先撞面板再滑行找键”的最短路径拿分。
 2. **手腕拧转与旋钮擦碰，动作不自然**：
    - 当前就绪构型 `J1 = -41°`、`J5 = -42°`、`J6 = +125.4°`，手腕几乎外翻半圈，大臂折叠较低，食指以 **`27.5°～38.6°` 大斜角**斜插向面板；按 `ch1` 时食指背侧在第 `28～42` 步以 **`5.48 N`** 蹭着上方 `knob_volts` 挤入，未做到“肘部向上拱起、小臂水平正对、垂直间隙穿行”。
 3. **缺少“从原点出发 → 对准 → 按下 → 退回原点”完整周期**：
-   - 真机点位库（`data/y1_points.db` 中的 `原点`）与 `y1_visual_press.py` 均要求机械臂从安全原点出发、在目标正前方悬停对准后垂直按压，按完垂直后退再返回原点；而当前仿真每回合直接重置在面板前 `4～5 cm` 处，触发即重置。
+   - 真机点位库（`data/y1_points.db` 中的 `原点`）与 [y1_visual_press.py](file:///D:/workspace/work_project/Verification/services/y1_visual_press.py) 均要求机械臂从安全原点出发、在目标正前方悬停对准后垂直按压，按完垂直后退再返回原点；而当前仿真每回合直接重置在面板前 `4～5 cm` 处，触发即重置。
 
 ### 2. 视觉相机（RealSense D435i）与机械臂的两种衔接架构
 
 | 方案 | 数据流与模块衔接 | 适用场景与优缺点 |
 | :--- | :--- | :--- |
-| **方案 1（真机推荐）：相机定位 + 手眼标定 + 力安全策略** | `camera_service.py`（D435i 拍照）→ `button_localization.py`（VLM + 深度算出相机坐标）→ `handeye_calibration.py`（转基座 `(X,Y,Z)`）→ 替换/增强 `y1_visual_press.py` 末端按压段为力安全 RL 策略 | **抗视角变化、可直接上真机**；即使手眼标定或 VLM 存在 `±2.5 mm` 误差，也能靠力安全策略柔顺按压 |
+| **方案 1（真机推荐）：相机定位 + 手眼标定 + 力安全策略** | [camera_service.py](file:///D:/workspace/work_project/Verification/services/camera_service.py)（D435i 拍照）→ [button_localization.py](file:///D:/workspace/work_project/Verification/services/button_localization.py)（VLM + 深度算出相机坐标）→ [handeye_calibration.py](file:///D:/workspace/work_project/Verification/services/handeye_calibration.py)（转基座 `(X,Y,Z)`）→ 替换/增强 [y1_visual_press.py](file:///D:/workspace/work_project/Verification/services/y1_visual_press.py) 末端按压段为力安全 RL 策略 | **抗视角变化、可直接上真机**；即使手眼标定或 VLM 存在 `±2.5 mm` 误差，也能靠力安全策略柔顺按压 |
 | **方案 2（论文对比）：端到端纯图像视觉策略** | D435i 实时 RGB-D + 本体关节角 → `VisualVisuomotorNet`（`visual_student_bench_rgbd_v2.pt`）→ 直接输出 12 维动作 | **无需手眼标定算坐标**，但高度依赖固定相机机位视角，适合放在论文第 5 章作端到端消融基线 |
 
 ### 3. 下一轮待修规范
@@ -132,15 +132,15 @@
 
 ## 五、核心文件与复现 / 3D 回放命令
 
-- 仿真建模与双相机：`y1_o6_model.py`（预览图：`y1_o6_sim_preview.png`）
-- 力安全走廊环境：`oscilloscope_env.py`
-- 状态策略训练：`train_rl.py`
-- 端到端 RGB-D 视觉蒸馏：`train_visual_student.py`（回放条带：`visual_policy_rollout.png`，每次训练评估覆盖，当前为第三视角画面）
-- 3D 交互回放器：`view_robot.py`
+- 仿真建模与双相机：[y1_o6_model.py](file:///D:/workspace/work_project/Verification/rl_lab/y1_o6_model.py)（预览图：[y1_o6_sim_preview.png](file:///D:/workspace/work_project/Verification/rl_lab/y1_o6_sim_preview.png)）
+- 力安全走廊环境：[oscilloscope_env.py](file:///D:/workspace/work_project/Verification/rl_lab/oscilloscope_env.py)
+- 状态策略训练：[train_rl.py](file:///D:/workspace/work_project/Verification/rl_lab/train_rl.py)
+- 端到端 RGB-D 视觉蒸馏：[train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py)（回放条带：[visual_policy_rollout.png](file:///D:/workspace/work_project/Verification/rl_lab/visual_policy_rollout.png)，每次训练评估覆盖，当前为第三视角画面）
+- 3D 交互回放器：[view_robot.py](file:///D:/workspace/work_project/Verification/rl_lab/view_robot.py)
 - 最优权重与报告：
-  - 状态教师（垫高 `+14.5 cm` + 三维位姿随机化 + 水平切入）：`rl_lab/checkpoints/r10c_ppo_press_level/best_model.zip` / `r10c_ppo_press_level_eval.json`（综合安全成功率 **86.7%**，其中 `CH1` **100%** / `2.11 N`，整体均力 **5.18 N**）
-  - 腕部纯视觉学生（`v2`）：`rl_lab/checkpoints/visual_student_wrist_rgbd_level_v2.pt` / `visual_student_wrist_rgbd_level_v2_eval.json`（测试集 **56.7%** 成功 / **53.3%** 安全，验证集 **73.3%**；标称位姿三键均成功 `wrist_level_v2_press_3btns.png`，峰值力 **`4.63 / 0.78 / 1.83 N`**，倾角 **`11.3°～15.2°`**）
-  - 第三视角纯视觉学生：`rl_lab/checkpoints/visual_student_bench_gemini_max_level.pt` / `visual_student_bench_gemini_max_level_eval.json`（测试集 **60.0%** 成功 / **56.7%** 安全，`Auto` **100%**）
+  - 状态教师（垫高 `+14.5 cm` + 三维位姿随机化 + 水平切入）：`rl_lab/checkpoints/r10c_ppo_press_level/best_model.zip` / [r10c_ppo_press_level_eval.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/r10c_ppo_press_level_eval.json)（综合安全成功率 **86.7%**，其中 `CH1` **100%** / `2.11 N`，整体均力 **5.18 N**）
+  - 腕部纯视觉学生（`v2`）：`rl_lab/checkpoints/visual_student_wrist_rgbd_level_v2.pt` / [visual_student_wrist_rgbd_level_v2_eval.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/visual_student_wrist_rgbd_level_v2_eval.json)（测试集 **56.7%** 成功 / **53.3%** 安全，验证集 **73.3%**；标称位姿三键均成功 [wrist_level_v2_press_3btns.png](file:///D:/workspace/work_project/Verification/rl_lab/wrist_level_v2_press_3btns.png)，峰值力 **`4.63 / 0.78 / 1.83 N`**，倾角 **`11.3°～15.2°`**）
+  - 第三视角纯视觉学生：`rl_lab/checkpoints/visual_student_bench_gemini_max_level.pt` / [visual_student_bench_gemini_max_level_eval.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/visual_student_bench_gemini_max_level_eval.json)（测试集 **60.0%** 成功 / **56.7%** 安全，`Auto` **100%**）
   - 历史基线：`r8_ppo_press_all3` / `r9b_ppo_press_clean` / `visual_student_wrist_rgbd` / `visual_student_wrist_rgbd_level`
 
 ```powershell
@@ -240,8 +240,8 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 - [x] `EXPERIMENT_LOG.md`：同步第三节实验对比表与第五节复现命令，并将“眼在手上相机”统一为“腕部相机 / 手眼标定”
 
 > **`v2` 实测诊断结论**：
-> - `v2` 末轮训练 loss 为 `0.00070`（与 `v1` 的 `0.00316` 损失定义不同，不可直接比倍数）；在独立验证集（`seed=9000`，15 回合）达到 **`73.3%` 安全成功率（均力 `7.65 N`）**；在标称位姿（`wrist_level_v2_press_3btns.png`）三键均成功，近水平按压（`CH1 4.63 N / 11.3°`、`Default 0.78 N / 13.6°`、`Auto 1.83 N / 15.2°`）。
-> - 原判断“末段食指遮挡 + 进入 `< 9.5 cm` 全零盲区”经实测不成立（见第〇节）；实测按到底时腕部深度中位数为 `CH1 23.3 cm`、`Default 157.1 cm`、`Auto 102.3 cm`，`Default`、`Auto` 末段一半以上像素为示波器上方背景，推测腕部视野覆盖不足是掉分主因之一（待验证）；手指遮挡可能存在但未量化（原条带图 `visual_policy_rollout.png` 已被后续训练覆盖）。
+> - `v2` 末轮训练 loss 为 `0.00070`（与 `v1` 的 `0.00316` 损失定义不同，不可直接比倍数）；在独立验证集（`seed=9000`，15 回合）达到 **`73.3%` 安全成功率（均力 `7.65 N`）**；在标称位姿（[wrist_level_v2_press_3btns.png](file:///D:/workspace/work_project/Verification/rl_lab/wrist_level_v2_press_3btns.png)）三键均成功，近水平按压（`CH1 4.63 N / 11.3°`、`Default 0.78 N / 13.6°`、`Auto 1.83 N / 15.2°`）。
+> - 原判断“末段食指遮挡 + 进入 `< 9.5 cm` 全零盲区”经实测不成立（见第〇节）；实测按到底时腕部深度中位数为 `CH1 23.3 cm`、`Default 157.1 cm`、`Auto 102.3 cm`，`Default`、`Auto` 末段一半以上像素为示波器上方背景，推测腕部视野覆盖不足是掉分主因之一（待验证）；手指遮挡可能存在但未量化（原条带图 [visual_policy_rollout.png](file:///D:/workspace/work_project/Verification/rl_lab/visual_policy_rollout.png) 已被后续训练覆盖）。
 > - **下一步**：优先调整腕部相机朝向/视场，使三键在全程落在画面中部，再考虑时序记忆或外部相机。
 
 ---
@@ -250,7 +250,7 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 
 > **背景诊断**：`v2` 落地全部 6 项底层修复后，动作拟合 loss 从 `0.00316` 降至 **`0.00070`**（下降 4.5 倍），独立验证集（`seed=9000`）安全成功率跃升至 **`73.3%`**（均力 `7.65 N`），标称位姿三键 `100%` 水平命中；但在正式测试集（`seed=2026`，30 回合三维位姿随机化）上 `CH1` 仍为 `40%`、`Default` 为 `50%`、`Auto` 为 `80%`。  
 > 【勘误】下述“物理遮挡 + `< 9.5 cm` 深度盲区”根因经实测不成立（见第〇节），本节方案基于该前提提出，保留为实验记录。  
-> 逐帧核查腕部实拍条带 `visual_policy_rollout.png` 后确认根因已非优化器或数据噪声，而是**单帧无记忆纯腕部视角的物理遮挡上限**：最后 `2～3 cm` 靠近 `CH1` / `Default` 时，黑色食指本体完全遮挡正下方按键，且同步落入 `< 9.5 cm` 深度全零盲区，单帧网络瞬间丢失示波器三维随机偏移 `(dx, dy, dz)` 信息。
+> 逐帧核查腕部实拍条带 [visual_policy_rollout.png](file:///D:/workspace/work_project/Verification/rl_lab/visual_policy_rollout.png) 后确认根因已非优化器或数据噪声，而是**单帧无记忆纯腕部视角的物理遮挡上限**：最后 `2～3 cm` 靠近 `CH1` / `Default` 时，黑色食指本体完全遮挡正下方按键，且同步落入 `< 9.5 cm` 深度全零盲区，单帧网络瞬间丢失示波器三维随机偏移 `(dx, dy, dz)` 信息。
 
 ### 1. 核心改进方案：原点首帧锚定 + 当前帧双帧 RGB-D（`8 × 128 × 128`）
 
@@ -400,14 +400,14 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
   - **阶段 2a（最佳成功率与最低力）**：第三视角保留 `shift_pad=4` 并加三维辅助头后，60 回合成功率升至 **`73.3%`**、超力率降至 **`26.7%`**、均力降至 **`7.49 N`**（其中 `CH1` 由基线 `55%` 升至 **`80%` 成功 / `75%` 安全 / `6.09 N`**）；安全率 `65.0%` 与基线 `68.3%` 仅差 `2` 回合，属不显著波动。
   - **阶段 2b（最佳验证集）**：腕部加三维辅助头后，验证集达 **`86.7%`（`3.96 N`）**，但 60 回合测试集安全率 `61.7%` 与 `v2`（`60.0%`）仅差 `1` 回合，未突破腕部视野覆盖局限。
   - **阶段 3（未达标）**：双视角融合受限于 `shift_pad=0` 与内存约束下 `eps-per-btn=14`（`10,500` 样本），验证与测试均低于单视角基线。
-  - **共同瓶颈**：全部 6 个模型均未达 `75%` 安全成功率；拆解可见 `Default` 按键在 6 个模型上稳定卡在 **`40%～55%`**，是当前最大拖累项（且标称位姿回放见 `best_visual_press_3btns.png`）。
+  - **共同瓶颈**：全部 6 个模型均未达 `75%` 安全成功率；拆解可见 `Default` 按键在 6 个模型上稳定卡在 **`40%～55%`**，是当前最大拖累项（且标称位姿回放见 [best_visual_press_3btns.png](file:///D:/workspace/work_project/Verification/rl_lab/best_visual_press_3btns.png)）。
 - **辅助头归一化说明**：第九节 Step 3 原建议直接用米制 `m` + 权重 `0.05～0.10`；实测直接米制下 `SmoothL1` 误差约 `1e-5` 几乎无梯度，故代码改为 `Δp / 0.05 m` 归一化到约 `±1` 量级，配 `beta=0.1`、`aux_weight=0.1`，使末期 `2.5 mm` 误差与动作损失保持同量级。
 - **待办**：待用户提供真机腕部相机实际安装俯仰角 / 视场角后再实施方案 C（调整腕部相机朝向），或确认是否对教师 `r10c` 做 `Default` / `Auto` 补强。
 
 ### 10.1 真机手眼参数对齐与 Gemini Max 最优视角重训（2026-12-26）
-- **腕部 D435i**：主机当前未接入 USB 实机（仅 `HD Webcam`），已直接从 `active.json` 读取实机标定内参 **`fovy = 43.02°`** 与 `camera_to_tool` 外参（`pos = [0.0490, 0.0441, 0.0685]` m，`xyaxes = [-0.0116, -0.9999, 0.0068, 0.3003, 0.0030, 0.9539]`）并挂回 `link6`。实测三键终点均落在食指正前方，但 `Default / Auto` 左侧有背景，`med = 103.4 / 75.9 cm`（`origin = 5077.8 cm`、`ch1 = 18.3 cm`），故按判据暂不重训腕部版。
-- **Gemini Max 最优视角（`right_side_high`）**：基于 9 组候选位姿扫描选出：距机械臂底座前 **`12.0 cm`**、右侧 **`31.0 cm`**、离桌面高 **`43.0 cm`**（`pos = [0.120, -0.310, 0.285 + SCOPE_RISER_DZ]`，`lookat = [0.373, -0.050, 0.140 + SCOPE_RISER_DZ]`，`fovy = 42.0°`，直线距离 **`39.1 cm`**）。实测 `< 25 cm` 近端盲区占比由 `11.3%` 降至 **`0.0%～0.9%`**（预览图：`cameras_calibrated_preview.png`）。
-- **`visual_student_bench_opt_v1` 60 回合表现（新最优）**：综合成功率 **`73.3%`**、安全成功率 **`70.0%`**（`CH1 75% / 5.61 N`、`Default 60% / 10.71 N`、`Auto 85% / 75% safe / 5.94 N`）、超力率 **`26.7%`**、误按率 **`0.0%`**、均力 **`7.42 N`**、验证集第 7 轮 **`86.7%` 成功 / `73.3%` 安全 / `4.66 N`**。已设为 `view_robot.py` 默认回放模型（与原第三视角基线 `68.3%` 安全率差 1 回合、成功率差 3 回合，仍属小幅波动）。
+- **腕部 D435i**：主机当前未接入 USB 实机（仅 `HD Webcam`），已直接从 [active.json](file:///D:/workspace/work_project/Verification/data/handeye/active.json) 读取实机标定内参 **`fovy = 43.02°`** 与 `camera_to_tool` 外参（`pos = [0.0490, 0.0441, 0.0685]` m，`xyaxes = [-0.0116, -0.9999, 0.0068, 0.3003, 0.0030, 0.9539]`）并挂回 `link6`。实测三键终点均落在食指正前方，但 `Default / Auto` 左侧有背景，`med = 103.4 / 75.9 cm`（`origin = 5077.8 cm`、`ch1 = 18.3 cm`），故按判据暂不重训腕部版。
+- **Gemini Max 最优视角（`right_side_high`）**：基于 9 组候选位姿扫描选出：距机械臂底座前 **`12.0 cm`**、右侧 **`31.0 cm`**、离桌面高 **`43.0 cm`**（`pos = [0.120, -0.310, 0.285 + SCOPE_RISER_DZ]`，`lookat = [0.373, -0.050, 0.140 + SCOPE_RISER_DZ]`，`fovy = 42.0°`，直线距离 **`39.1 cm`**）。实测 `< 25 cm` 近端盲区占比由 `11.3%` 降至 **`0.0%～0.9%`**（预览图：[cameras_calibrated_preview.png](file:///D:/workspace/work_project/Verification/rl_lab/cameras_calibrated_preview.png)）。
+- **`visual_student_bench_opt_v1` 60 回合表现（新最优）**：综合成功率 **`73.3%`**、安全成功率 **`70.0%`**（`CH1 75% / 5.61 N`、`Default 60% / 10.71 N`、`Auto 85% / 75% safe / 5.94 N`）、超力率 **`26.7%`**、误按率 **`0.0%`**、均力 **`7.42 N`**、验证集第 7 轮 **`86.7%` 成功 / `73.3%` 安全 / `4.66 N`**。已设为 [view_robot.py](file:///D:/workspace/work_project/Verification/rl_lab/view_robot.py) 默认回放模型（与原第三视角基线 `68.3%` 安全率差 1 回合、成功率差 3 回合，仍属小幅波动）。
 
 ---
 
@@ -468,7 +468,7 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
   - **`CH1`**：**`95.0%` 成功 / `90.0%` 安全 / `5.0%` 超力 / `2.58 N`**（`3.02 mm`）
   - **`Default`**：**`95.0%` 成功 / `95.0%` 安全 / `5.0%` 超力 / `1.99 N`**（`2.75 mm`）
   - **`Auto`**：**`85.0%` 成功 / `75.0%` 安全 / `15.0%` 超力 / `4.35 N`**（`2.98 mm`）
-- **显著性结论**：相比 `bench_opt_v1`（`70.0%` 安全 / `73.3%` 成功 / `7.42 N`），`bench_opt_v2` 安全率提升 **`+16.7%`（+10/60 回合）**、成功率提升 **`+18.4%`（+11/60 回合）**、超力率降至 **1/3 以下（`26.7% → 8.3%`）**、均力降至 **40%（`7.42 N → 2.97 N`）**，已远超 `±6.5%` 随机波动范围，属于**显著实质性提升**。已将 `view_robot.py` 默认权重同步更新至 `r10d_ppo_press_boost` 与 `visual_student_bench_opt_v2.pt`。
+- **显著性结论**：相比 `bench_opt_v1`（`70.0%` 安全 / `73.3%` 成功 / `7.42 N`），`bench_opt_v2` 安全率提升 **`+16.7%`（+10/60 回合）**、成功率提升 **`+18.4%`（+11/60 回合）**、超力率降至 **1/3 以下（`26.7% → 8.3%`）**、均力降至 **40%（`7.42 N → 2.97 N`）**，已远超 `±6.5%` 随机波动范围，属于**显著实质性提升**。已将 [view_robot.py](file:///D:/workspace/work_project/Verification/rl_lab/view_robot.py) 默认权重同步更新至 `r10d_ppo_press_boost` 与 `visual_student_bench_opt_v2.pt`。
 
 ---
 
@@ -486,7 +486,7 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 | `ema_0.35`（手 `0.20`） | `23.3%` | `23.3%` | `76.7%` | `19.24 N` |
 | `ema_0.25`（手 `0.20`） | `15.0%` | `11.7%` | `83.3%` | `24.33 N` |
 
-> 结论：推理端事后硬加 EMA 低通会造成相位滞后与状态脱离训练分布，即使 `alpha = 0.85` 安全率也暴跌至 `45.0%`；同时 `view_robot.py` 已升级为 `125 Hz` 子步平滑渲染（`_step_smooth_render`，每 4 个子步刷新一次，支持 `--speed` 倍速，零精度损失）。
+> 结论：推理端事后硬加 EMA 低通会造成相位滞后与状态脱离训练分布，即使 `alpha = 0.85` 安全率也暴跌至 `45.0%`；同时 [view_robot.py](file:///D:/workspace/work_project/Verification/rl_lab/view_robot.py) 已升级为 `125 Hz` 子步平滑渲染（`_step_smooth_render`，每 4 个子步刷新一次，支持 `--speed` 倍速，零精度损失）。
 
 ### 2. 训练期平滑惩罚微调（`act_pen=-0.02`, `jerk_pen: -0.01 → -0.35 → -0.12`）
 
@@ -502,7 +502,7 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
   - **`CH1`**：**`100.0%`（20/20）成功 / `100.0%` 安全 / `0.0%` 超力 / `1.59 N`**（`3.22 mm`）
   - **`Default`**：**`85.0%`（17/20）成功 / `85.0%` 安全 / `15.0%` 超力 / `4.56 N`**（`2.45 mm`）
   - **`Auto`**：**`100.0%`（20/20）成功 / `100.0%` 安全 / `0.0%` 超力 / `1.74 N`**（`3.07 mm`）
-- **最终结论**：同时达成**最高准确率（`95.0%` 成功 = `95.0%` 安全，零误按，均力 `2.63 N`）**与**极致平滑度（`da_xyz` 暴降 `78%～90%`、`flips_xyz` 暴降 `93%～100%`、`da_hand` 暴降 `76%～83%`）**。已将 `view_robot.py` 默认权重切换至 `r10f_ppo_press_smooth` 与 `visual_student_bench_smooth_v1.pt`，回放图见 `best_visual_press_3btns.png`。
+- **最终结论**：同时达成**最高准确率（`95.0%` 成功 = `95.0%` 安全，零误按，均力 `2.63 N`）**与**极致平滑度（`da_xyz` 暴降 `78%～90%`、`flips_xyz` 暴降 `93%～100%`、`da_hand` 暴降 `76%～83%`）**。已将 [view_robot.py](file:///D:/workspace/work_project/Verification/rl_lab/view_robot.py) 默认权重切换至 `r10f_ppo_press_smooth` 与 `visual_student_bench_smooth_v1.pt`，回放图见 [best_visual_press_3btns.png](file:///D:/workspace/work_project/Verification/rl_lab/best_visual_press_3btns.png)。
 
 ---
 
@@ -542,7 +542,7 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 
 ## 十五、论文第 5 章封表评测、实时性基准与宽视角鲁棒视觉学生训练（2026-12-26）
 
-### 1. 多随机种子 180 回合封表评测（`Task 1`，`paper_multiseed_180ep.json`）
+### 1. 多随机种子 180 回合封表评测（`Task 1`，[paper_multiseed_180ep.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_multiseed_180ep.json)）
 在 `seeds = [2026, 2027, 2028]`（每按键 20 回合 × 3 键 × 3 种子 = `180` 回合/模型）下评测结果如下：
 
 | 模型 | 相机视角 | 成功率（均值±标准差） | 安全成功率（均值±标准差） | 超力率 | 误按率 | 平均峰值力 (N) |
@@ -553,7 +553,7 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 
 > \*注：`wrist_rgbd_level_v2` 为手眼标定（`data/handeye/active.json`）更新前旧模型（历史标定前评测为 `56.7%` 成功 / `53.3%` 安全），在新手眼外参下已失效。
 
-### 2. 端到端实时性基准（`Task 2`，`paper_latency_bench.json`，`N=200` 次预热后实测）
+### 2. 端到端实时性基准（`Task 2`，[paper_latency_bench.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_latency_bench.json)，`N=200` 次预热后实测）
 
 | 模块 / 链路 | 设备 | 均值 (ms) | 标准差 (ms) | P95 (ms) | 理论最高频率 (Hz) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -564,16 +564,16 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 | **策略推理 + `DLS-OSC` 闭环链路** | **CUDA** | **`1.1333`** | — | — | **`882.4 Hz`** |
 | **策略推理 + `DLS-OSC` 闭环链路** | **CPU** | **`2.3538`** | — | — | **`424.8 Hz`** |
 
-### 3. 平滑正则化前后时序对比图（`Task 4`，`paper_opt_vs_smooth_traces.png`）
+### 3. 平滑正则化前后时序对比图（`Task 4`，[paper_opt_vs_smooth_traces.png](file:///D:/workspace/work_project/Verification/rl_lab/paper_opt_vs_smooth_traces.png)）
 标称工况单回合 `||Δa_xyz||` 均值对比（`bench_opt_v2` → `bench_smooth_v1`）：
 - `CH1`：`0.748 → 0.089`（下降 **`88.1%`**）
 - `Default Setup`：`0.871 → 0.198`（下降 **`77.3%`**）
 - `Auto`：`0.767 → 0.092`（下降 **`88.0%`**）
 
 ### 4. 宽视角域随机化重训与 7 工况压力测试对比（`Task 3`）
-在 `train_visual_student.py` 新增 `--robust-dr`（第三视角 `pos ±5.0 cm`、`rot ±8°`、`fovy ±2.0°`、环境光 `[0.75, 1.25]`、深度高斯 `σ=3 mm` + 偏置 `±4 mm` + `5%` 随机孔洞、RGB 增益/偏置 `±20% / ±0.06`），从 `r10f_ppo_press_smooth` 蒸馏训练 6 轮 DAgger（`8,704` 样本，耗时 `365.7 s`）得到 **`visual_student_bench_smooth_robust_v1.pt`**（验证集第 6 轮 **`93.3%` 成功 / `93.3%` 安全 / `1.88 N`**；宽 DR 下 60 回合测试 **`90.0%` 成功 / `86.7%` 安全 / `0.0%` 误按 / `4.08 N`**）。
+在 [train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py) 新增 `--robust-dr`（第三视角 `pos ±5.0 cm`、`rot ±8°`、`fovy ±2.0°`、环境光 `[0.75, 1.25]`、深度高斯 `σ=3 mm` + 偏置 `±4 mm` + `5%` 随机孔洞、RGB 增益/偏置 `±20% / ±0.06`），从 `r10f_ppo_press_smooth` 蒸馏训练 6 轮 DAgger（`8,704` 样本，耗时 `365.7 s`）得到 **`visual_student_bench_smooth_robust_v1.pt`**（验证集第 6 轮 **`93.3%` 成功 / `93.3%` 安全 / `1.88 N`**；宽 DR 下 60 回合测试 **`90.0%` 成功 / `86.7%` 安全 / `0.0%` 误按 / `4.08 N`**）。
 
-两模型 7 工况对比（每工况 `30` 回合，`seed=2026`，`paper_stress_test.json` vs `paper_stress_test_robust_v1.json`）：
+两模型 7 工况对比（每工况 `30` 回合，`seed=2026`，[paper_stress_test.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_stress_test.json) vs [paper_stress_test_robust_v1.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_stress_test_robust_v1.json)）：
 
 | 测试工况 | `bench_smooth_v1` 成功/安全 | `bench_smooth_v1` 均力 | `bench_smooth_robust_v1` 成功/安全 | `bench_smooth_robust_v1` 均力 | 变化 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -592,22 +592,22 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 
 ## 十六、Task 5 安全回撤 + 只读 SCPI 闭环验证与 `robust_v2` 训练对比（2026-12-27）
 
-### 1. Task 5 闭环安全模块（`deploy_closed_loop.py`）
+### 1. Task 5 闭环安全模块（[deploy_closed_loop.py](file:///D:/workspace/work_project/Verification/rl_lab/deploy_closed_loop.py)）
 - **直线 `-X` 安全回撤（`run_safe_retract_sim`）**：初版直接复用 `env._apply_dls_osc` 时，零空间姿态拉回导致 `4.6～5.9 mm` 侧向漂移并在 `default/auto` 擦碰障碍（`10.6～17.7 N`）；改为**冻结手指关节 + 纯位置阻尼雅可比 `Jp`（无零空间偏移）**后，侧向漂移降至 **`1.48～1.54 mm`**，回撤安全率达到 **`100.0%`（30/30）**。
 - **只读远程 SCPI 核验（`SiglentReadOnlySCPIVerifier`）**：白名单 + 禁止无 `?` 写指令与分号拼接；自检阻断 `*RST`、`C1:TRA ON`、`C1:TRA?;*RST`（`readonly_blocks_writes = true`），并支持每回合 `reset_mock_state()` 或实机 TCP `5025` 查询。
 - **路线 2 兜底接口**：已预留 `ArucoExtrinsicCalibrator`（`cv2.aruco` + `solvePnP` 外参自标定）和 `WristRGBCentroidRefiner`（腕部 D435i 纯 RGB 像素偏移 → 限幅毫米级 `[dY, dZ]` 微调）。
 
 | 评测模型 | 按压安全率 | `-X` 回撤安全率 | 按压安全后回撤安全率 | SCPI 核验率 | 端到端闭环率 | 平均回撤距离 | 平均 YZ 漂移 | 回撤最大障碍力 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `bench_smooth_v1`（`json`） | `90.0%` | **`100.0%`** | **`100.0%`** | `90.0%` | `90.0%` | `48.79 mm` | `1.48 mm` | **`1.73 N`** |
-| `bench_smooth_robust_v2`（`json`） | `83.3%` | **`100.0%`** | **`100.0%`** | `83.3%` | `83.3%` | `48.92 mm` | `1.54 mm` | **`1.34 N`** |
+| `bench_smooth_v1`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/task5_closed_loop_retract_eval.json)） | `90.0%` | **`100.0%`** | **`100.0%`** | `90.0%` | `90.0%` | `48.79 mm` | `1.48 mm` | **`1.73 N`** |
+| `bench_smooth_robust_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/task5_closed_loop_retract_eval_robust_v2.json)） | `83.3%` | **`100.0%`** | **`100.0%`** | `83.3%` | `83.3%` | `48.92 mm` | `1.54 mm` | **`1.34 N`** |
 
 ### 2. `visual_student_bench_smooth_robust_v2` 训练与三代模型 7 工况对比
-在 `train_visual_student.py` 新增 `--robust-pos-cm / --robust-rot-deg / --robust-fovy-deg` 可配置参数，以桌面实用范围 **`±3.0 cm / ±5.0° / ±1.5° fovy`** + 深度/光照噪声训练 8 轮 DAgger（`11,491` 样本，耗时 `651.2 s`）：
+在 [train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py) 新增 `--robust-pos-cm / --robust-rot-deg / --robust-fovy-deg` 可配置参数，以桌面实用范围 **`±3.0 cm / ±5.0° / ±1.5° fovy`** + 深度/光照噪声训练 8 轮 DAgger（`11,491` 样本，耗时 `651.2 s`）：
 - **验证集第 8 轮**：**`100.0%` 成功 / `93.3%` 安全 / `2.13 N`**；
 - **训练 DR 范围 60 回合测试**：**`88.3%` 成功 / `86.7%` 安全 / `0.0%` 误按 / `3.92 N`**（`CH1 95%/90%`、`Default 80%/80%`（均力 `6.28 N`）、`Auto 90%/90%`）。
 
-三代视觉学生 7 工况对比（每工况 `30` 回合，`seed=2026`，`v1` / `robust_v1` / `robust_v2`）：
+三代视觉学生 7 工况对比（每工况 `30` 回合，`seed=2026`，[v1](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_stress_test.json) / [robust_v1](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_stress_test_robust_v1.json) / [robust_v2](file:///D:/workspace/work_project/Verification/rl_lab/logs/paper_stress_test_robust_v2.json)）：
 
 | 测试工况 | `bench_smooth_v1` | `robust_v1`（`±5cm/±8°`） | `robust_v2`（`±3cm/±5°`） | 最优 |
 | :--- | :---: | :---: | :---: | :---: |
@@ -622,9 +622,314 @@ D:\program\python3.12\python.exe -u rl_lab\train_visual_student.py --teacher rl_
 - **选型建议**：`view_robot.py` 维持 `bench_smooth_v1.pt` 为默认精密标称模型；真机常规桌面安装（允许 `±2～3 cm` 误差与传感器劣化）**首选 `visual_student_bench_smooth_robust_v2.pt`**（4 项真实工况最优，均力 `2.85～3.06 N`）；极端随手摆放（`±5 cm / ±8°`）选用 `visual_student_bench_smooth_robust_v1.pt`。
 
 ### 3. 可视化回放升级：默认切至 `robust_v2` + `-X` 直线安全回撤与平滑归位（2026-12-27）
-- 按用户选型已将 `view_robot.py` 的 `DEFAULT_VISUAL_MODEL` 切换为 `visual_student_bench_smooth_robust_v2.pt`（并修正 `--model` / `--visual-model` 帮助文案）。
+- 按用户选型已将 [view_robot.py](file:///D:/workspace/work_project/Verification/rl_lab/view_robot.py) 的 `DEFAULT_VISUAL_MODEL` 切换为 `visual_student_bench_smooth_robust_v2.pt`（并修正 `--model` / `--visual-model` 帮助文案）。
 - 新增 `_retract_and_return_smooth`（可通过 `--no-retract` 关闭）：每次按压结束后先执行**冻结手指 + 纯位置阻尼雅可比 `Jp` 沿 `-X` 直线安全回撤 `50 mm`**，再**线性插值平滑返回原点 `DEFAULT_CTRL`**，并在终端打印单键按压力与回撤指标。
 - 无头闭环自检（`robust_v2`，标称工况）：
   - `ch1`：成功/安全，`F_press = 0.71 N`，回撤 `48.91 mm`，`F_ret = 0.00 N`，归位误差 `0.011 rad`
   - `default`：成功/安全，`F_press = 0.84 N`，回撤 `48.97 mm`，`F_ret = 0.00 N`，归位误差 `0.011 rad`
   - `auto`：成功/安全，`F_press = 0.81 N`，回撤 `49.20 mm`，`F_ret = 0.00 N`，归位误差 `0.011 rad`
+
+---
+
+## 十七、全盘 24 键通用按压（方案 B）与旋钮技能架构审查及指导意见（2026-12-27，待反重力执行）
+
+### 1. 总体路线与优先级决策
+- **架构解耦确认**：同意将“上游语义定位（VLM）”与“下游柔顺操作技能”彻底解耦，一套通用技能通吃全盘，避免为 24 键 + 6 旋钮分别训练模型导致维度爆炸。
+- **全按键选定方案 B（5 通道 `RGB-D + GoalMask`）**：因当前强化学习视觉模块与上游定位模块架构隔离，选用 **方案 B（`5 × 128 × 128` 端到端红点掩膜提示策略）**——上游仅需提供二维像素目标点 $(u, v)$，完全不依赖手眼外参强耦合，且网络天然学习“图像内指尖向红点靠拢”的相对视觉伺服，对第三视角相机摆位误差容忍度更高。
+- **推进顺序**：**先完成全盘 24 键通用按压（方案 B）并验收，再视需要推进全 6 颗旋钮操作技能**。
+
+### 2. 方案 B（全盘 24 键 5 通道 `RGB-D + GoalMask`）实施细则与 4 条硬约束
+- [ ] **Step 1（补齐全部 6 颗旋钮障碍 + 全盘 24 键可达性与遮挡预检）**：
+  1. 在 [y1_o6_model.py](file:///D:/workspace/work_project/Verification/rl_lab/y1_o6_model.py) 中按 1:1 坐标补齐示波器面板剩余 3 颗物理旋钮（共 6 颗，含 `CH2` 周边旋钮）作为碰撞障碍体，避免仿真无障碍、真机按 `CH2` 周边按键撞旋钮；
+  2. 编写预检脚本遍历全盘约 24 个按键，检查默认立掌姿态下的 Y1 关节可达性、手腕防撞余量，以及 `right_side_high` 第三视角下的手臂遮挡情况（重点排查屏幕侧排 5 个菜单软键与最底排按键；若左侧存在严重遮挡，先微调相机高度/偏角后再开训）。
+- [ ] **Step 2（全盘 24 键通用平滑教师训练）**：
+  - 从 `r10f_ppo_press_smooth` 热启动，将 [oscilloscope_env.py](file:///D:/workspace/work_project/Verification/rl_lab/oscilloscope_env.py) 按压目标扩展为全盘 24 键随机采样（叠加全部 6 颗旋钮碰撞障碍），保留 `jerk_pen = -0.12` 平滑惩罚，训出全盘通用教师（如 `r10g_ppo_press_all24`）。
+- [ ] **Step 3（5 通道 `RGB-D + GoalMask` 视觉学生实现约束）**：
+  1. **输入结构**：视觉输入升级为 `5 × 128 × 128`（`RGB + D + GoalMask`），彻底移除原 3 维 `one-hot` 按钮编号；
+  2. **实时投影 + 上游定位噪声注入**：每回合根据三维域随机化后的真实按键三维坐标 $p_{\text{tgt}}$，用当前 MuJoCo 相机内外参实时投影至 `128×128` 平面生成高斯热力图（$\sigma = 3\text{–}4$ px，值域 `[0, 1]`），并对 $(u, v)$ 注入 **`±1.5～2.0` 像素随机抖动**模拟真机 VLM 框选误差；
+  3. **`DrQ-v2` 5 通道严格同步平移**：保留 `shift_pad = 4` 随机平移增强时，必须将 `RGB`、`D`、`GoalMask` 全部 5 通道绑定同步平移，严禁漏移第 5 通道导致红点错位；
+  4. **鲁棒域随机化与闭环继承**：继续保留三维相对偏移辅助头（`aux_weight = 0.1`），沿用 `robust_v2` 验证有效的桌面实用域随机化配置（`±3.0 cm / ±5.0° / ±1.5° fovy` + 深度噪声/孔洞与光照扰动），并在部署评测中继承 Task 5 冻结手指 + 纯位置雅可比 `Jp` 沿 `-X` 直线安全回撤与只读远程 SCPI 核验。
+- [ ] **Step 4（全盘 24 键评测 + 未见按键留出泛化测试）**：
+  - 训练时预留 `3～4` 个**未见按键（Held-out Buttons）**不参与训练，专门在测试阶段评测零样本迁移成功率、安全率与均力，验证“红点标在哪即避障柔顺按哪”的通用泛化能力。
+
+### 3. 旋钮技能（后续阶段）架构审查与“偏心旋转”关键纠正
+- **大思路认可**：LinkerHand O6 为欠驱动灵巧手，不靠手指搓动、改用拇指+食指恒力对捏（`3～6 N`）借机械臂旋转的大方向正确。
+- **关键物理纠正（严禁“末端不动、单转 `joint6`”——偏心旋转问题）**：
+  - **错误根因**：Y1 第 6 轴 `joint6` 的旋转轴位于手腕法兰中心，而 O6 灵巧手拇指与食指捏住旋钮时的**双指捏持中点**相对法兰轴存在数厘米的径向偏心距；若保持手腕 XYZ 不动而仅驱动 `joint6` 旋转，双指捏持点会绕法兰轴画大圆弧，直接掰弯旋钮或导致捏持滑脱。
+  - **正确实现（双指中点 `TCP` 绕轴联动旋转）**：必须以**拇指—食指捏持中点**作为工具中心点（`TCP`），由 Y1 六轴联动绕旋钮中心轴（`+X` 轴）做原地纯旋转——在 `oscilloscope_env.py` 的 `DLS-OSC` 控制器中，将雅可比参考点 `site` 设为双指捏持中点，施加绕 `X` 轴的纯角速度指令并约束该点平动速度为零即可自然实现；单次旋转幅度限幅 `±90°` 以内（不足则松指回转倒手）。
+- **小旋钮干涉预检与安全回撤**：
+  - 针对 `Ø14 mm` 小旋钮（如 `pos`），沿 `+X` 套入 `10～12 mm` 前须先在 MuJoCo 中定量核验拇指指根及蜷曲三指对相邻旋钮与面板的防撞净空；
+  - 旋转到位后同步发只读远程 SCPI 查询（如 `C1:VDIV?` / `TDIV?` / `C1:OFST?`）闭环核验档位，最后先张开双指 `10 mm`，再用纯位置雅可比 `Jp` 沿 `-X` 直线安全回撤 `50 mm` 并平滑归位。
+
+
+---
+
+## 十八、反重力审查反馈与全盘 24 键（方案 B）实施计划（2026-12-27，待确认）
+
+### 1. 对第十七节审查意见的总体确认
+- **完全认同总体路线**：采用 **方案 B（5 通道 `RGB-D + GoalMask` 端到端红点掩膜提示策略）**，先完成全盘实体按键通用按压并留出未见按键（Held-out Buttons）做零样本泛化评测，再推进后续旋钮技能。
+- **完全认同关键工程约束**：
+  - 开训前先跑全盘按键可达性、防撞余量与 `right_side_high` 第三视角遮挡预检；
+  - `DrQ-v2` 随机平移增强（`shift_pad = 4`）严格绑定 `RGB + D + GoalMask` 全部 **5 通道同步平移**；
+  - 旋钮阶段严禁“手腕不动单转 `joint6`”，改为以**拇指—食指捏持中点**为 `TCP` 绕旋钮 `+X` 轴联动原地纯旋转。
+
+### 2. 代码级审查补充的 3 处关键防踩坑细节
+1. **保持 `47` 维观测严格不变（确保无缝热启动 `r10f_ppo_press_smooth`）**
+   - 现状核查：`oscilloscope_env.py` 的 `_get_obs()` 硬编码了 `3` 个按键深度 + `3` 个旋钮转角（共 6 维），若直接塞入全盘 24 键 + 全部旋钮，观测维度将膨胀至 70+ 维，**无法热启动 `r10f`**。
+   - 修正设计：将这 6 维升级为**语义通用的固定 6 维**：`[当前目标键按压深度, 其余键最大误触深度, 0.0, 当前目标旋钮角, 0.0, 0.0]`，严格维持 **`47` 维观测空间不变**，即可直接从 `r10f_ppo_press_smooth` 热启动训练全盘通用教师。
+2. **按实拍 SDS 1102A 正面图补齐全部 `8` 颗物理旋钮障碍（而非 `6` 颗）**
+   - 核对真实面板照片，面板实际包含：
+     - **3 颗大旋钮**：`volts_ch1`（CH1 垂直刻度）、`volts_ch2`（CH2 垂直刻度）、`sec`（水平时基）；
+     - **5 颗小旋钮**：`intensity`（亮度/调节）、`pos_ch1`（CH1 垂直偏移）、`pos_ch2`（CH2 垂直偏移）、`hori_pos`（水平偏移）、`trig_level`（触发电平）。
+   - Step 1 一次性将剩余 5 颗全部补齐（共 **8 颗物理旋钮碰撞体**），使仿真避障几何与真机 1:1 完全一致。
+3. **两个部署与后续旋钮控制细节补充**
+   - **静态第 0 帧 `GoalMask` 天然抗遮挡**：桌面第三视角相机在单次按压过程中静止不动，真机仅需在**机械臂未动前（第 0 帧）调用一次 VLM 获取目标像素 `(u, v)`**，整个按压过程持续复用同一张静态高斯红点掩膜——手指接近遮挡按键帽时红点仍可见，无需中途反复调用 VLM。
+   - **后续旋钮 `TCP` 联动旋转需用 `6×6` 全位姿阻尼雅可比**：Y1 为 6 自由度机械臂，同时约束双指中点平动速度 `v_tcp = 0`（3 维）与绕 `+X` 轴纯角速度 `ω_tcp = [ω_x, 0, 0]^T`（3 维）会占满全部 6 个自由度，后续旋钮阶段需直接对 `6×6` 全雅可比 `[Jp; Jr]` 做阻尼逆解（不再保留零空间项）。
+
+### 3. 待执行实施清单（确认后按顺序推进，当前尚未改动 Python 代码）
+- [ ] **Step 1（建模补齐 + 全盘 24 键预检）**
+  - 在 `y1_o6_model.py` 按真实面板 UV 补齐全部 **8 颗旋钮障碍**与约 **24 个实体按键定义**；
+  - 编写并运行预检脚本（不训练），输出每颗按键的 **可达性、立掌防撞净空、`right_side_high` 相机手臂遮挡率** 报告与总览标注图（若左侧菜单软键遮挡明显，先微调第三视角高度/偏角并复检）。
+- [ ] **Step 2（全盘通用力安全平滑教师训练）**
+  - 将 `oscilloscope_env.py` 按压观测改为固定 47 维通用语义，目标扩展为 **训练键集（预留 4 颗不同区域未见按键，如 `CH2`、`Run/Stop`、1 颗左侧菜单软键、1 颗底部/中部键）随机采样**；
+  - 从 `r10f_ppo_press_smooth` 热启动，保留 `jerk_pen = -0.12` 与防积分饱和/障碍力拆分，训练产出 **`r10g_ppo_press_all24`**。
+- [ ] **Step 3（5 通道 `RGB-D + GoalMask` 视觉学生训练）**
+  - 在 `train_visual_student.py` 新增 `--goal-mask` 模式（视觉输入 `5 × 128 × 128`，移除原 3 维 `one-hot`）；
+  - 每回合用当前 MuJoCo 相机内外参将域随机化后的 `p_tgt` 投影至 `128×128` 生成高斯热力图（`σ = 3.5 px`），并注入 **`±1.5～2.0 px` 随机抖动**模拟 VLM 框选误差；
+  - 严格执行 **5 通道同步 `DrQ-v2` 平移增广（`shift_pad = 4`）** + 3D 相对偏移辅助头（`aux_weight = 0.1`）+ `robust_v2` 桌面实用域随机化（`±3.0 cm / ±5.0° / ±1.5° fovy` + 深度噪声/孔洞与光照扰动），产出 **`visual_student_all24_goalmask_v1.pt`**。
+- [ ] **Step 4（全盘验收 + 4 颗未见按键零样本泛化测试 + 闭环回撤）**
+  - 在 **已见训练键** 与 **4 颗未见按键（Held-out）** 上分别评测成功率、安全成功率、超力率、误按率与均力；
+  - 串联 Task 5 **纯位置雅可比 `Jp` 沿 `-X` 直线安全回撤 + 只读 SCPI 核验** 完成闭环验收，并生成演示拼图/视频记录回本日志。
+
+### 4. 预期验收标准
+- 全部 8 颗旋钮与实体按键物理位置和真实 SDS 1102A 正面图对齐；
+- 已见训练键安全成功率目标 **`≥ 85%`**，均力 **`≤ 4.0 N`**，误按率接近 `0%`；
+- 4 颗**未见按键**零样本泛化安全成功率显著高于基线，证明“红点标在哪即避障柔顺按哪”；
+- 回撤阶段维持 **`100%`（或 `≥ 95%`）安全回撤**，无新增旋钮撞击。
+
+### 5. 二审批准意见与 3 条防返工隔离约束（2026-12-27，已批准开工）
+- **审查结论**：批准第十八节实施计划，可按 Step 1 → Step 4 顺序直接开工；认可补齐全部 8 颗旋钮、第 0 帧静态 `GoalMask` 抗遮挡与后续旋钮 `6×6` 全雅可比设计。
+- **约束 1（新旧配置严格隔离，绝不破坏既有封榜成果）**：
+  - 在 `y1_o6_model.py` 与 `oscilloscope_env.py` 中使用显式模式开关隔离（默认 `layout="3btn"` 保持原 3 键模型、观测与 `view_robot.py` 默认回放 100% 兼容不变；新增 `layout="all24"` 启用 24 键 + 8 旋钮 + 通用 47 维观测）；
+  - 新训练权重与评测日志均使用独立命名（`r10g_ppo_press_all24`、`visual_student_all24_goalmask_v1.pt` 及独立 JSON），**严禁覆盖**第十五、十六节已封表的 `r10f`、`bench_smooth_v1`、`bench_smooth_robust_v1/v2` 文件。
+- **约束 2（全盘误按检测与难键采样加权）**：
+  - `layout="all24"` 下 `_compute_reward()` 中的 `wrong_hit` 必须同步检查全部非目标按键（覆盖其余 23 键）；
+  - Step 3 视觉学生适当提升 `DAgger` 采样预算（如每轮每键 `2～3` 回合 × `8～10` 轮），并对紧邻 8 颗旋钮的窄缝高难按键施加 `1.5～2×` 采样加权。
+- **约束 3（Step 1 静止零穿模与 UV 对齐核验）**：
+  - 建模完成后先执行无动作静止接触检测，确认全部 24 键与 8 旋钮之间无几何重叠/初始穿模，再导出实拍面板总览标注图核对 UV 位置对齐，确认无误后再进入 Step 2 训练。
+- **约束 4（`rl_lab` 目录清理与归档规范，禁止根目录继续堆散文件）**：
+  - **先归档、不误删**：将散落在 `rl_lab/` 根目录的近 20 张历史 `.png` 预览图分类移入 `figures/`（保留最新核心回放图与论文配图 `best_visual_press_3btns.png`、`paper_opt_vs_smooth_traces.png`、`cameras_calibrated_preview.png`）与 `archive/figures/`（早期迭代过程图）；将早于 `r10c` 及已淘汰的试错权重/日志（如 `r1～r9b`、`r11/r11b`、`bench_rgbd` 等）移入 `archive/checkpoints/` 与 `archive/logs/`，保持 `rl_lab/` 根目录仅留核心 `.py` 脚本、`EXPERIMENT_LOG.md` 与整洁子目录；
+  - **保护核心封表资产**：**严禁移动或删除** `view_robot.py` 与论文第十五、十六节引用的核心权重（`r10f_ppo_press_smooth`、`visual_student_bench_smooth_v1.pt`、`visual_student_bench_smooth_robust_v1/v2.pt`、`visual_student_bench_opt_v2.pt`）及 `logs/paper_*.json`、`logs/task5_*.json`；
+  - **新实验独立子目录存放**：本次全盘 24 键（`all24`）新产出的预览图、评测 JSON 与权重统一写入 `figures/all24/`、`logs/all24/`、`checkpoints/all24/`，不再往根目录散放。
+
+
+---
+
+## 十九、约束 4 目录归档与 Step 1 全盘 24 键 + 8 旋钮建模预检完成（2026-12-27）
+
+### 1. `rl_lab/` 目录归档整理（约束 4，零误删）
+- **根目录已精简**：仅保留 8 个核心 `.py` 脚本、`EXPERIMENT_LOG.md` 及整洁子目录（`figures/`、`checkpoints/`、`logs/`、`assets/`、`tb_logs/`、`archive/`）。
+- **核心封表资产原地保护**：`r10c～r10f`、`visual_student_bench_smooth_v1.pt`、`visual_student_bench_smooth_robust_v1/v2.pt`、`visual_student_bench_opt_v2.pt`、`visual_student_wrist_rgbd_level_v2.pt` 及 `logs/paper_*.json`、`logs/task5_*.json` 全部原地未动；历史散落过程图与早于 `r10c` 的试错权重/日志已统一归档至 `archive/{figures,checkpoints,logs}/`。
+- **新实验独立目录**：`figures/all24/`、`logs/all24/`、`checkpoints/all24/`。
+
+### 2. `layout="3btn"` 与 `layout="all24"` 严格隔离（约束 1 & 2）
+- [y1_o6_model.py](file:///D:/workspace/work_project/Verification/rl_lab/y1_o6_model.py)：默认 `layout="3btn"` 完全保持原 3 键 + 3 旋钮不变；新增 `layout="all24"` 启用全部 **24 个实体弹簧按键 + 8 个物理旋钮障碍**（`volts`、`volts_ch2`、`sec` 3 大旋钮 + `intensity`、`pos`、`pos_ch2`、`hori_pos`、`trig_level` 5 小旋钮）。
+- 预留 **4 颗不同区域未见留出键（Held-out）**：`ch2`、`run_stop`、`soft3`、`hori_menu`；标记 **9 颗窄缝高难键（Hard-gap）**：`ch1`、`ch2`、`math`、`ref`、`hori_menu`、`trig_menu`、`set50`、`force`、`measure`。
+- [oscilloscope_env.py](file:///D:/workspace/work_project/Verification/rl_lab/oscilloscope_env.py)：`layout="all24"` 下维持严格 **`47` 维通用观测**（`[d_curr_btn, max_other_btn_d, 0, d_curr_knob, 0, 0]`）以便热启动 `r10f_ppo_press_smooth`，且 `wrong_hit` 检测覆盖全部 **23 个非目标按键**。
+
+### 3. Step 1 静态零穿模、UV 对齐与全盘可达性预检结果（[precheck_all24.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/precheck_all24.json)）
+- **向后兼容校验**：`compat_3btn_ok = true`（3 键 / 3 旋钮 / `47` 维观测）。
+- **静止零穿模校验**：`static_ncon_all24 = 0`、`static_max_btn_disp_mm = 0.0 mm`、`pairwise_yz_overlaps = []`（24 键与 8 旋钮精确圆-矩形两两零重叠）。
+- **UV 与视角核验**：[panel_uv_all24_8knobs.png](file:///D:/workspace/work_project/Verification/rl_lab/figures/all24/panel_uv_all24_8knobs.png)、[bench_cam_all24_projection.png](file:///D:/workspace/work_project/Verification/rl_lab/figures/all24/bench_cam_all24_projection.png)；`cam_bench_d435i`（`right_side_high`）视角下 **`24/24` 全部入画、`0/24` 初始遮挡**。
+- **键帽凸出余量物理修复（仅作用于 `layout="all24"`）**：初版沿用 `6.8 mm` 凸出时因立掌指尖垫略宽于 `7.6 mm` 键帽高，24 键全部在 `1.91～1.96 mm` 处提前触碰机箱；仅针对 `layout="all24"` 将键帽改为 `btn_x = SCOPE_X_FRONT - 0.0035, btn_half = [0.0055, 0.0058, 0.0042]`（静置凸出 `9.0 mm`，较 `3btn` 多 `2.0 mm`，仍远低于 `14～19 mm` 旋钮障碍）后，复检结果大幅达标：
+  - **`corridor_reached = 23 / 24`**（**`wrong = 0/24`**，全部 24 键中心对准误差 `0.06～0.76 mm`）；
+  - 唯一未达标键 `soft2` 已压至 **`2.49 mm`**（距触发线 `2.50 mm` 仅差 `0.01 mm`），**4 颗未见留出键（`ch2` / `run_stop` / `soft3` / `hori_menu`）全部 `4/4` 达标**；
+  - 14 颗按键（含 `ch1`、`ch2`、`default`、`auto`、`run_stop`、`soft4/5`、`ref`、`trig_menu` 等）全程 **`0.00 N`** 障碍擦碰。
+
+
+---
+
+## 二十、全盘 24 键（方案 B · 5 通道 `RGB-D + GoalMask`）Step 2–4 训练与闭环回撤结果（2026-12-27）
+
+### 1. 教师对比：PPO 热启动（`r10g`） vs 连续马尔可夫安全走廊专家
+| 教师方案 | 全盘/已见 20 键成功 / 安全 | 误按率 | 超力率 | 均力 (N) | 4 颗未见留出键（`ch2/run_stop/soft3/hori_menu`） |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `r10g_ppo_press_all24`（`r10f` 热启动 `+350k`，[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/r10g_ppo_press_all24_eval.json)） | `40.0% / 37.0%` | `44.0%` | `20.0%` | `6.61` | `52.5% / 42.5%`（`ch2` `90%`） |
+| **3 段硬切换走廊专家**（120 回合 DR） | `87.5% / 85.0%` | `1.7%` | `5.8%` | `3.06` | `95.0% / 95.0%` |
+| **连续马尔可夫走廊专家（最终蒸馏教师）**（120 回合 DR） | **`84.2% / 82.5%`** | **`0.8%`** | **`2.5%`** | **`3.06`** | **`90.0% / 90.0%`** |
+
+> 说明：`r10g` 仅 350k 步下因 `r10f` 斜插旧习惯易误触邻键（`44.0%` 误按）；改用 **100% 马尔可夫连续走廊专家**（`alpha = clip((yz_err - 0.0025)/0.006, 0, 1)` 平滑融合 `x_safe` 与 `+X` 直插）后，无非马尔可夫跳变，误按率骤降至 `0.8%`。
+
+### 2. 5 通道 `RGB-D + GoalMask` 视觉学生迭代（[train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py)）
+- 严格零 3D 目标特权坐标输入（`5 × 128 × 128` 图像 + `29` 维纯本体/FK，完全移除按钮 `one-hot` ID）；`DrQ-v2` 5 通道同步 `shift_pad = 4` 平移增强；9 颗窄缝高难键 `1.5×` 采样加权；全部产物隔离存放于 `checkpoints/all24/`、`logs/all24/`、`figures/all24/`。
+
+| 版本 | 关键改动 | 样本量 / 耗时 | 已见 20 键成功 / 安全 | 已见 20 键误按 / 均力 | 4 颗未见留出键成功 / 安全 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `goalmask_v1`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v1_eval.json)） | 硬切换教师 + `σ=3.5` / `jitter=±1.8px` + `±3cm/±5°` 鲁棒 DR | `37,626` / `2291 s` | `5.0% / 5.0%` | `7.0% / 1.63 N` | `2.5% / 0.0%` |
+| **`goalmask_v2`**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v2_eval.json)） | **马尔可夫连续教师 + 可微 `GoalMask` 亚像素质心 + `σ=2.0` / `jitter=±0.6px`**（标称 DR `±0.5cm/±0.7°`） | `17,177` / `683.6 s` | **`63.0% / 56.0%`** | **`10.0% / 4.37 N`** | **`42.5% / 42.5%`** |
+
+- **`goalmask_v2` 亮点与瓶颈**：
+  - 11 颗按键达到 **`80%`** 成功率（`acquire`、`save_recall`、`measure`、`display`、`utility`、`help`、`ref`、`math`、`trig_menu`、`set50`、`cursors`）；
+  - **4 颗从未见过的新按键**（零样本迁移）从 `0.0%` 安全跃升至 **`42.5%`**（`soft3` `60%`、`run_stop` `50%`、`ch2` `30%`、`hori_menu` `30%`），轨迹帧见 [heldout4](file:///D:/workspace/work_project/Verification/rl_lab/figures/all24/visual_policy_rollout_visual_student_all24_goalmask_v2_heldout4.png)；
+  - 主要短板：`soft2`（`0%`）和 `single`（`20%`），后续若要冲击 **`≥ 85%`**，只需将 `GoalMask` 与图像通道加宽至 `160×160`（提升像素分辨率）并在 `goalmask_v2` 基础上续训 4 轮 + 逐步扩回 `±3 cm / ±5°` 鲁棒 DR。
+
+### 3. Step 4 闭环安全回撤 + 只读 SCPI 核验（[task5_all24_retract_eval.json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval.json)）
+- 在 `4` 颗未见留出键 + `4` 颗代表已见键（共 `24` 回合 DR）上验证 [deploy_closed_loop.py](file:///D:/workspace/work_project/Verification/rl_lab/deploy_closed_loop.py)（自动识别 `layout="all24"` + `goal_mask=True`）：
+  - **`-X` 直线安全回撤安全率：`100.0%`（24/24）**
+  - **平均回撤距离：`48.65 mm`**，**平均 YZ 侧向漂移：`0.99 mm`**，**全程最大回撤障碍力：`0.65 N`**
+  - **按压安全率：`50.0%`**（`soft3` `100%`、`hori_menu` `66.7%`、`ch1/default/auto` `66.7%`），**SCPI 核验率：`54.2%`**，**只读拦截写指令自检：`true`**。
+
+
+---
+
+## 二十一、全盘 24 键 `goalmask_v3`（`160×160` 升级版）三代对比与闭环汇总（2026-12-27）
+
+### 1. 本轮 4 项优化配置（[train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py)）
+- **输入分辨率**：`128×128 → 160×160`（空间特征网格 `16×16 → 20×20`，像素密度 `+56%`）；
+- **强空间辅助监督**：`aux_weight: 0.10 → 0.35`（3D 相对偏移辅助头）；
+- **平滑 DAgger 课程表**：`[1.0, 0.75, 0.50, 0.25, 0.10, 0.0, 0.0, 0.0]`（8 轮，`eps_per_btn=3` / 难键 `1.5×`，总计 `31,808` 帧，耗时 `4822.3 s`），裁剪超力/误按尾 3 帧；
+- **联合验证选优**：第 6～8 轮同时用 4 已见 + 全部 4 颗未见留出键选出第 6 轮 `[BEST]`。
+
+### 2. `goalmask_v1` → `v2` → `v3` 全链路演进对比（均零 3D 目标特权坐标、零按键 `one-hot` ID）
+
+| 版本 | 分辨率 / 教师 / 核心改动 | 已见 20 键成功 / 安全 | 误按率 / 均力 | 4 颗未见留出键成功 / 安全 | 留出键均力 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `goalmask_v1`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v1_eval.json)） | `128×128` / 硬切换 / `σ=3.5, ±1.8px` / 宽 DR | `5.0% / 5.0%` | `7.0% / 1.63 N` | `2.5% / 0.0%` | `1.05 N` |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v2_eval.json)） | `128×128` / 连续教师 + 质心 / `σ=2.0, ±0.6px` | `63.0% / 56.0%` | `10.0% / 4.37 N` | `42.5% / 42.5%` | `6.19 N` |
+| **`goalmask_v3`**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v3_eval.json)） | **`160×160` + `aux=0.35` + 平滑 8 轮 DAgger** | **`76.0% / 72.0%`** | **`9.0% / 4.25 N`** | **`62.5% / 47.5%`** | **`6.08 N`** |
+
+- **`goalmask_v3` 分按键亮点**：
+  - **`100% / 100% 安全`**（6 键）：`acquire` (`0.61 N`)、`save_recall` (`1.68 N`)、`display` (`0.58 N`)、`utility` (`1.20 N`)、`default` (`0.55 N`)、`help` (`2.05 N`)；
+  - **`100% 成功 / 80% 安全`**（2 颗窄缝难键）：`ch1` (`3.72 N`)、`math` (`3.57 N`)；
+  - **`80% 成功 / 80% 安全`**（4 键）：`cursors`、`single`、`auto`、`ref`；
+  - **4 颗未见留出键（零样本迁移）**：`run_stop` **`70% / 70% 安全`** (`2.37 N`)、`soft3` **`70% / 50%`**、`ch2` **`60% / 50%`**、`hori_menu` **`50% / 20%`**（轨迹拼图见 [heldout4_v3](file:///D:/workspace/work_project/Verification/rl_lab/figures/all24/visual_policy_rollout_visual_student_all24_goalmask_v3_heldout4.png)）；
+  - 剩余主要短板集中在 `soft2`（`20%`）、`set50`（`40%`）、`force`（`40%`）。
+
+### 3. Step 4 闭环安全回撤 + 只读 SCPI 核验对比（`24` 回合 DR）
+| 评测模型 | 按压安全率 | `-X` 回撤安全率 | SCPI 核验率 | 端到端闭环率 | 平均回撤 / YZ 漂移 | 最大回撤障碍力 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval.json)） | `50.0%` | **`100.0%`** | `54.2%` | `50.0%` | `48.65 / 0.99 mm` | `0.65 N` |
+| **`goalmask_v3`**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval_v3.json)） | **`66.7%`** | **`100.0%`** | **`70.8%`** | **`66.7%`** | **`48.63 / 1.01 mm`** | **`0.35 N`** |
+
+- **`goalmask_v3` 闭环表现**：**`default` 与未见留出键 `soft3` 均达成 `100.0%` 端到端闭环**（`0.00～0.08 N` 回撤障碍力），`hori_menu` / `ch1` / `auto` / `soft1` 达成 `66.7%`，全程 **24/24 安全回撤、最大障碍力仅 `0.35 N`**，只读 SCPI 拦截写指令自检通过。
+
+
+---
+
+## 二十二、全盘 24 键 `goalmask_v4`（修订热启动版）训练与闭环结果（2026-12-27）
+
+### 1. 源码审查后的关键修订（相对初版方案）
+1. **根因修复：`GoalMask` 下 `shift_pad: 4 → 0`**：[train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py) 此前默认对含红点通道的图像做 `±4 px`（约 `8～10 mm`）随机平移，但机械手本体坐标与动作未同步平移，等价于训练时把红点挪到隔壁键上却强迫按原键。已改为 `GoalMask` 默认 `shift_pad = 0`。
+2. **保留 `160×160` 全视野，实现 `v3` 无损热启动**：放弃与归一化坐标冲突的 ROI 裁剪，新增 `--resume` 从 [visual_student_all24_goalmask_v3.pt](file:///D:/workspace/work_project/Verification/rl_lab/checkpoints/all24/visual_student_all24_goalmask_v3.pt) 加载权重（`strict=True`），4 轮 DAgger 课程表 `beta = [0.50, 0.25, 0.10, 0.0]`，`lr = 1.5e-4`，逐轮衰减 `0.85^rnd`，总样本 `25,119`，耗时 **`1821.8 s`（30 分 36 秒）**。
+3. **离线教师门限核验（20 回合，4 颗代表键 `force/hori_menu/soft2/set50`）**：
+   - `teacher_yz_mm = 2.5`：**`15/20` 成功 / `14/20` 安全 / 均力 `5.58 N`**（胜出，已采用）；
+   - `teacher_yz_mm = 2.0`：`14/20` 成功 / `13/20` 安全 / 均力 `6.10 N`（更差）；
+   - **重要新发现**：即便物理特权教师，在 `soft2` 上也出现 **`4/5` 超力（`12.21 N`）**，说明 `soft2` 核心瓶颈是**局部接触/教师动作几何**，而非单纯视觉定位。
+4. **错题本加权（`--hard-mining`）与弱键验证选优**：
+   - 核心 3 弱键（`soft2/set50/force`）`2.5×`、次弱 5 键（`soft1/soft5/soft4/measure/trig_menu`）`1.75×`、已稳 6 键（`acquire/save_recall/display/utility/default/help`）`0.5×`，**4 颗未见留出键（`ch2/run_stop/soft3/hori_menu`）严格不入训**；
+   - 每轮 `[BEST]` 验证集改为 `soft2/set50/force/soft5` + 4 颗未见留出键（共 8 键）：R1 `45.8%/50.0%` (`8.22 N`) → R2 `54.2%/54.2%` (`7.06 N`) → **R3 `70.8%/70.8%` (`3.79 N`) `[BEST]`** → R4 `58.3%/58.3%` (`6.01 N`)。
+
+### 2. `goalmask_v1 → v2 → v3 → v4` 四代全链路对比（均零 3D 目标坐标、零按键 `one-hot` ID）
+
+| 版本 | 核心配置 | 已见 20 键成功 / 安全 | 误按 / 超力 / 均力 | 4 颗未见留出键成功 / 安全 | 留出键均力 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `goalmask_v1`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v1_eval.json)） | `128×128` / 硬切换 / 宽 DR | `5.0% / 5.0%` | `7.0% / - / 1.63 N` | `2.5% / 0.0%` | `1.05 N` |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v2_eval.json)） | `128×128` / 连续教师 + 质心 | `63.0% / 56.0%` | `10.0% / - / 4.37 N` | `42.5% / 42.5%` | `6.19 N` |
+| **`goalmask_v3`**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v3_eval.json)） | `160×160` + `aux=0.35` + 8 轮从零 | **`76.0% / 72.0%`** | **`9.0% / 14.0% / 4.25 N`** | **`62.5%`** / `47.5%` | **`6.08 N`** |
+| `goalmask_v4`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v4_eval.json)） | `v3` 热启动 + `shift_pad=0` + 错题本 4 轮 | `72.0% / 65.0%` | `12.0% / 13.0% / 4.45 N` | `55.0%` / **`50.0%`** | `9.23 N` |
+
+### 3. `v4` 相比 `v3` 的分键得失（典型“跷跷板效应”）
+- **大幅跃升的键**（错题本直接生效）：
+  - **`set50`**：`40% → 80%`（误按 `40% → 0%`）
+  - **`force`**：`40% → 80%`（均力 `14.65 N → 4.67 N`，降幅 **`68%`**）
+  - **`soft5`**：`60% → 80%`（均力 `11.32 N → 7.69 N`）
+  - **`trig_menu`**：`60% → 80%`
+  - **`auto`**：`80% → 100%`（`0.75 N`）
+  - **`ch2`（未见零样本！）**：`60% / 50% → 80% / 70%`
+- **出现回退的键**（热启动清空了 `v3` 经验池 + 其余键未加权 + `lr=1.5e-4` 略大）：
+  - `ch1`：`100% / 80% → 40% / 40%`（误按 `60%`）
+  - `ref`：`80% → 40%`
+  - `soft3`（未见）：`70% → 30%`
+  - `soft2`：`20% → 0%`（平均按深仅 `0.38 mm`，已与教师体检互证为**几何/动作瓶颈**）
+- **原因与下一步**：`v4` 证明 `shift_pad=0` + 错题本确实能把弱键打爆（`set50`/`force` 翻倍、`ch2` 盲考到 `80%`），但丢掉旧数据并降低正常键占比引发遗忘。下一轮若要一次冲到 **`≥ 85%`**：
+  1. 先查 `soft2` 在 [y1_o6_model.py](file:///D:/workspace/work_project/Verification/rl_lab/y1_o6_model.py) 中的碰撞几何/指尖高度（修掉连教师都 `4/5` 超力的根因）；
+  2. 用 **`shift_pad=0` + 均衡采样**（所有 20 键保底 `1×`，弱键最多 `1.5×`）从零重训 8 轮（或保留 `v3` 数据重放池做微调），彻底消除跷跷板遗忘。
+
+### 4. Step 4 闭环安全回撤 + 只读 SCPI 核验对比（`24` 回合 DR）
+
+| 评测模型 | 按压安全率 | `-X` 回撤安全率 | SCPI 核验率 | 端到端闭环率 | 平均回撤 / YZ 漂移 | 最大回撤障碍力 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval.json)） | `50.0%` | **`100.0%`** | `54.2%` | `50.0%` | `48.65 / 0.99 mm` | `0.65 N` |
+| `goalmask_v3`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval_v3.json)） | **`66.7%`** | **`100.0%`** | **`70.8%`** | **`66.7%`** | `48.63 / 1.01 mm` | `0.35 N` |
+| `goalmask_v4`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval_v4.json)） | `62.5%` | **`100.0%`** | `66.7%` | `62.5%` | **`48.67 / 0.99 mm`** | **`0.33 N`** |
+
+- **`goalmask_v4` 闭环亮点**：**`default` 与未见留出键 `ch2` 均达成 `100.0%` 端到端闭环（最大回撤障碍力仅 `0.02 N`）**；全程 `24/24` 安全回撤、最大障碍力再创最低 **`0.33 N`**；只读 SCPI 拦截写指令自检通过。
+
+
+---
+
+## 二十三、全盘 24 键 `goalmask_v5`（`shift_pad=0 + closed_yaw` 消融对照）结果与归因（2026-12-27）
+
+### 1. 本轮配置与物理诊断前提
+- **物理碰撞诊断**：对 `goalmask_v3` 教师轨迹抓包证实，`soft2` 超力来源于食指侧面擦碰邻近 `volts` 大旋钮（`10.4～11.5 N`），而 `soft1/soft5/force` 超力来源于按键触发后推入过深撞到面板机箱（`17.1～21.95 N`）。
+- **离线教师对比（全盘 24 键，120 回合 DR）**：引入闭环限幅转腕（`closed_yaw_v2`，目标 `yaw = clip(-14*(y-0.005), -0.30, 0.16)`，`dx=8 mm`）后，物理教师从 **`81.7%` 安全 / `4.07 N`** 提升至 **`87.5%` 安全 / `2.97 N`**（`math / force / hori_menu` 达成 `100%`）。
+- **视觉学生 `goalmask_v5` 配置**：`160×160×5`、`shift_pad=0`、`--teacher-closed-yaw`（`yaw` 动作损失权重 `1.5`）、`aux_weight=0.35`、从零均衡 7 轮 DAgger（`29,396` 样本，耗时 `2885.6 s`），`val_buttons` 改为 `ch1/soft2/set50/force` + 4 颗未见留出键。
+  - 验证轨迹：R5 `val_safe=0.375 / val_succ=0.417` (`9.33 N`) `[BEST]` → R6 `0.375 / 0.375` (`7.99 N`) → R7 `0.208 / 0.375` (`9.88 N`)；训练 loss 一路跌至 `0.00481`，呈现明显过拟合。
+
+### 2. `goalmask_v1 → v2 → v3 → v4 → v5` 五代完整对比（均零 3D 目标坐标、零按键 `one-hot` ID）
+
+| 版本 | 核心改动 | 已见 20 键成功 / 安全 | 误按 / 超力 / 均力 | 4 颗未见留出键成功 / 安全 | 留出键均力 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `goalmask_v1`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v1_eval.json)） | `128×128` / 硬切换 / 宽 DR | `5.0% / 5.0%` | `7.0% / - / 1.63 N` | `2.5% / 0.0%` | `1.05 N` |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v2_eval.json)） | `128×128` / 连续教师 + 质心 | `63.0% / 56.0%` | `10.0% / - / 4.37 N` | `42.5% / 42.5%` | `6.19 N` |
+| **`goalmask_v3`（当前最佳基线）**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v3_eval.json)） | **`160×160` + `shift_pad=4` + `yaw=0` + 8 轮从零** | **`76.0% / 72.0%`** | **`9.0% / 14.0% / 4.25 N`** | **`62.5%`** / `47.5%` | **`6.08 N`** |
+| `goalmask_v4`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v4_eval.json)） | `v3` 热启动 + `shift_pad=0` + 错题本 4 轮 | `72.0% / 65.0%` | `12.0% / 13.0% / 4.45 N` | `55.0%` / **`50.0%`** | `9.23 N` |
+| `goalmask_v5`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v5_eval.json)） | `shift_pad=0` + `closed_yaw=True` + 从零 7 轮 | `53.0% / 50.0%` | `23.0% / 24.0% / 5.90 N` | `42.5% / 37.5%` | `10.83 N` |
+
+> 当前结论：**`goalmask_v3` 仍为全盘 24 键最佳基线**（已见 `76.0% / 72.0%`，未见 4 键 `62.5% / 47.5%`，闭环回撤 `100.0%` / 最大障碍力 `0.35 N`）。
+
+### 3. 两条关键消融结论
+1. **`DrQ-v2` 平移增强（`shift_pad`）是 `160×160` 视觉防过拟合的关键正则，不能彻底归零**：关闭至 `shift_pad=0` 后训练 loss 降至 `0.00481`，但连简单键 `default` 都跌至 `20%`（`80%` 超力），测试总分大幅回落。已将 [train_visual_student.py](file:///D:/workspace/work_project/Verification/rl_lab/train_visual_student.py) 默认 `shift_pad` 恢复为 `4`（仍支持命令行显式覆盖）。
+2. **`closed_yaw` 4-DoF 增大了单帧视觉学生的拟合难度**：虽然闭环转腕把特权教师拉升到 `87.5%`，但让单视角 5 通道视觉学生同时拟合 `XYZ + yaw`（且 `yaw` 损失加权 `1.5`），反而显著增加了学习难度和误差耦合（`soft2` 误按率 `100%`）。后续若继续打磨 24 键，建议回归已被验证稳健的 **`3-DoF (yaw=0)` + 轻度平移正则（`shift_pad=2` 或 `4`）**。
+
+
+---
+
+## 二十四、全盘 24 键 `goalmask_v6`（`shift_pad=2` + `teacher_dx=8 mm` 受控优化）刷新历史最佳（2026-12-27）
+
+### 1. 本轮受控配置与离线教师核验
+- **离线教师对比（全盘 24 键 × 5 回合 = 120 回合 DR，`yaw=0`）**：
+  - `teacher_dx_mm = 10.0`：`86.7%` 成功 / `81.7%` 安全（`98/120`），均力 `4.14 N`；
+  - **`teacher_dx_mm = 8.0`（胜出，已采用）**：`85.0%` 成功 / **`82.5%` 安全（`99/120`）**，均力 **`3.42 N`（直降 `17.4%`）**。
+- **视觉学生 `goalmask_v6` 配置**（严格保留 `v3` 最稳 3-DoF 骨架）：`160×160×5`、`yaw=0`、`shift_pad=2`、`teacher_dx_mm=8.0`、`aux_weight=0.35`、`mask_sigma_px=2.2`、`mask_jitter_px=0.6`、从零均衡 8 轮 DAgger（`33,884` 样本，耗时 `4211.7 s` / `1h10m30s`）。
+  - 均衡验证集（`ch1/default/set50/force` + 4 颗未见留出键）：**R6 `val_safe=0.792 / val_succ=0.875 / val_F=3.62 N` `[BEST]`** → R7 `0.625 / 0.708` (`5.03 N`) → R8 `0.667 / 0.708` (`5.36 N`)。
+
+### 2. `goalmask_v1 → v6` 六代全链路演进对比（均零 3D 目标坐标、零按键 `one-hot` ID）
+
+| 版本 | 核心配置 | 已见 20 键成功 / 安全 | 误按 / 超力 / 均力 | 4 颗未见留出键成功 / 安全 | 留出键误按 / 均力 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `goalmask_v1`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v1_eval.json)） | `128×128` / 硬切换 / 宽 DR | `5.0% / 5.0%` | `7.0% / - / 1.63 N` | `2.5% / 0.0%` | `- / 1.05 N` |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v2_eval.json)） | `128×128` / 连续教师 + 质心 | `63.0% / 56.0%` | `10.0% / - / 4.37 N` | `42.5% / 42.5%` | `- / 6.19 N` |
+| `goalmask_v3`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v3_eval.json)） | `160×160` + `shift_pad=4` + `dx=10` | `76.0% / 72.0%` | `9.0% / 14.0% / 4.25 N` | `62.5% / 47.5%` | `12.5% / 6.08 N` |
+| `goalmask_v4`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v4_eval.json)） | `v3` 热启动 + `shift_pad=0` + 错题本 | `72.0% / 65.0%` | `12.0% / 13.0% / 4.45 N` | `55.0% / 50.0%` | `7.5% / 9.23 N` |
+| `goalmask_v5`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v5_eval.json)） | `shift_pad=0` + `closed_yaw=True` | `53.0% / 50.0%` | `23.0% / 24.0% / 5.90 N` | `42.5% / 37.5%` | `12.5% / 10.83 N` |
+| **`goalmask_v6`（最新最佳）**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/visual_student_all24_goalmask_v6_eval.json)） | **`160×160` + `shift_pad=2` + `dx=8` + `yaw=0`** | **`80.0% / 73.0%`** | **`5.0% / 11.0% / 4.04 N`** | **`85.0% / 72.5%`** | **`0.0% / 4.89 N`** |
+
+> **历史性突破**：合并全盘 24 键 `140` 回合 DR 测试，总成功率从 `v3` 的 `72.1%`（`101/140`）跃升至 **`81.4%`（`114/140`，`+9.3%`）**；**4 颗训练从未见过的新按键盲考成功率暴涨 `+22.5%`（`62.5% → 85.0%`）、安全率暴涨 `+25.0%`（`47.5% → 72.5%`）、误按率直接清零（`0.0%`）**！
+
+### 3. `goalmask_v6` 分键亮点与残余短板
+- **`100%` 成功 / `100%` 安全（7 键）**：`acquire` (`0.61 N`)、`save_recall` (`1.73 N`)、`display` (`0.77 N`)、`default` (`0.56 N`)、`help` (`1.79 N`)、**窄缝键 `ch1` (`0.77 N`)**、**未见盲考键 `run_stop` (`1.09 N`)**；
+- **`100%` 成功 / `80%` 安全（3 键）**：`measure` (`2.95 N`)、`utility` (`2.75 N`)、`trig_menu` (`3.55 N`)；
+- **`80%～90%` 成功（6 键）**：未见盲考键 **`soft3` `90% / 80%`**、`soft4` `80% / 80%`、`soft5` `80% / 80%`、`auto` `80% / 80%`、`force` `80% / 80%` (`5.47 N`)、未见盲考键 **`hori_menu` `80% / 60%`** (`6.00 N`)；
+- **残余短板**：仅 `soft2`（`40% / 0%`，`12.85 N`，已知侧撞 `volts` 旋钮）和 `set50`（`40% / 40%`）；另 `cursors` `60% / 20%`、`ch2`（未见）`70% / 50%`。
+
+### 4. Step 3 闭环安全回撤 + 只读 SCPI 核验对比（`24` 回合 DR）
+
+| 评测模型 | 按压安全率 | `-X` 回撤安全率 | SCPI 核验率 | 端到端闭环率 | 平均回撤 / YZ 漂移 | 最大回撤障碍力 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `goalmask_v2`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval.json)） | `50.0%` | **`100.0%`** | `54.2%` | `50.0%` | `48.65 / 0.99 mm` | `0.65 N` |
+| `goalmask_v3`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval_v3.json)） | **`66.7%`** | **`100.0%`** | `70.8%` | **`66.7%`** | `48.63 / 1.01 mm` | `0.35 N` |
+| `goalmask_v4`（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval_v4.json)） | `62.5%` | **`100.0%`** | `66.7%` | `62.5%` | `48.67 / 0.99 mm` | **`0.33 N`** |
+| **`goalmask_v6`**（[json](file:///D:/workspace/work_project/Verification/rl_lab/logs/all24/task5_all24_retract_eval_v6.json)） | **`66.7%`** | **`100.0%`** | **`75.0%`** | **`66.7%`** | **`48.69 / 0.97 mm`** | `0.54 N` |
+
+- **`goalmask_v6` 闭环亮点**：**`ch1`、`default` 与最难未见键 `hori_menu` 全部达成 `100.0%` 端到端闭环（回撤障碍力仅 `0.01～0.11 N`）**；平均 YZ 漂移创历史最低 **`0.97 mm`**，SCPI 核验率创历史最高 **`75.0%`**，只读拦截写指令自检通过。

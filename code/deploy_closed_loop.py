@@ -33,11 +33,14 @@ import torch  # noqa: E402
 
 from oscilloscope_env import BUTTON_TARGETS, OscilloscopeEnv  # noqa: E402
 from train_visual_student import (  # noqa: E402
+    IMG_SIZE,
     VisualCameraRenderer,
     VisualVisuomotorNet,
+    _project_goal_mask,
     _render_views,
     extract_proprio_and_goal,
 )
+from y1_o6_model import HELD_OUT_BUTTONS  # noqa: E402
 
 LAB_DIR = Path(__file__).resolve().parent
 CKPT_DIR = LAB_DIR / "checkpoints"
@@ -261,25 +264,47 @@ def _load_student(ckpt_path: Path, device: torch.device) -> tuple[VisualVisuomot
     aux = bool(blob.get("aux_head", False))
     n_views = int(blob.get("n_views", 1))
     cams = list(blob.get("cameras") or [blob.get("camera", "cam_bench_d435i")])
-    net = VisualVisuomotorNet(proprio_dim=p_dim, in_channels=in_ch, aux_head=aux, n_views=n_views).to(device)
+    img_size = int(blob.get("img_size", IMG_SIZE))
+    net = VisualVisuomotorNet(
+        proprio_dim=p_dim, in_channels=in_ch, aux_head=aux, n_views=n_views, img_size=img_size
+    ).to(device)
     net.load_state_dict(blob["state_dict"])
     net.eval()
-    return net, {"proprio_dim": p_dim, "cam_names": cams}
+    return net, {
+        "proprio_dim": p_dim,
+        "cam_names": cams,
+        "img_size": img_size,
+        "layout": str(blob.get("layout", "3btn")),
+        "goal_mask": bool(blob.get("goal_mask", False)),
+        "mask_sigma_px": float(blob.get("mask_sigma_px", 3.5)),
+        "mask_jitter_px": float(blob.get("mask_jitter_px", 1.8)),
+    }
 
 
-def run_sim_closed_loop_verify(ckpt_path: Path, eps_per_btn: int = 10, eval_seed: int = 2026) -> dict:
+def run_sim_closed_loop_verify(
+    ckpt_path: Path,
+    eps_per_btn: int = 10,
+    eval_seed: int = 2026,
+    buttons: tuple[str, ...] | None = None,
+) -> dict:
     """Verify approach -> press -> `-X` straight-line retract -> read-only SCPI verify."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     student, meta = _load_student(ckpt_path, device)
-    env = OscilloscopeEnv(task="press", target="ch1", domain_rand=True)
-    cams = [VisualCameraRenderer(env.model, cam_name=cn, domain_rand=True) for cn in meta["cam_names"]]
+    layout = meta["layout"]
+    use_goal_mask = meta["goal_mask"]
+    img_size = int(meta["img_size"])
+    env = OscilloscopeEnv(task="press", target="ch1", domain_rand=True, layout=layout, max_steps=180 if layout == "all24" else 160)
+    cams = [VisualCameraRenderer(env.model, cam_name=cn, domain_rand=True, img_size=img_size) for cn in meta["cam_names"]]
     rng = np.random.default_rng(eval_seed)
     scpi = SiglentReadOnlySCPIVerifier(mock=True)
+    target_btns = buttons if buttons is not None else (
+        (HELD_OUT_BUTTONS + ("ch1", "default", "auto", "soft1")) if layout == "all24" else BUTTON_TARGETS
+    )
 
     per_btn: dict = {}
     all_press_ok, all_ret_safe, all_ret_given_ok, all_scpi_ok, all_e2e = [], [], [], [], []
     all_ret_f, all_ret_mm, all_yz_drift = [], [], []
-    for btn in BUTTON_TARGETS:
+    for btn in target_btns:
         env.target_spec = btn
         b_press, b_ret, b_ret_given, b_scpi, b_e2e, b_rf, b_rmm, b_yz = [], [], [], [], [], [], [], []
         for ep in range(eps_per_btn):
@@ -287,12 +312,22 @@ def run_sim_closed_loop_verify(ckpt_path: Path, eps_per_btn: int = 10, eval_seed
             for c in cams:
                 c.randomize_episode(rng)
             mujoco.mj_forward(env.model, env.data)
+            goal_mask = (
+                _project_goal_mask(
+                    env.model, env.data, cams[0].cam_id, env.data.site_xpos[env._target_sid()].copy(),
+                    img_size=img_size, sigma_px=meta["mask_sigma_px"], jitter_px=meta["mask_jitter_px"], rng=rng,
+                )
+                if use_goal_mask
+                else None
+            )
             scpi.reset_mock_state()
             scpi_before = scpi.snapshot_state()
             done, last_info = False, {}
             while not done:
                 rgbd, _ = _render_views(cams, env.data, add_noise=True, rng=rng)
-                prop = extract_proprio_and_goal(obs, btn, proprio_dim=meta["proprio_dim"])
+                if goal_mask is not None:
+                    rgbd = np.concatenate([rgbd, goal_mask], axis=0)
+                prop = extract_proprio_and_goal(obs, btn, proprio_dim=meta["proprio_dim"], use_goal_mask=use_goal_mask)
                 with torch.no_grad():
                     act = student(
                         torch.from_numpy(rgbd[None]).to(device),
@@ -301,9 +336,10 @@ def run_sim_closed_loop_verify(ckpt_path: Path, eps_per_btn: int = 10, eval_seed
                 obs, _, term, trunc, last_info = env.step(act)
                 done = term or trunc
             pressed_safe = bool(last_info.get("is_safe_success", False))
-            scpi.simulate_button_effect(btn, pressed=bool(last_info.get("is_success", False)))
+            scpi_btn = btn if btn in ("ch1", "default", "auto") else "ch1"
+            scpi.simulate_button_effect(scpi_btn, pressed=bool(last_info.get("is_success", False)))
             scpi_after = scpi.snapshot_state()
-            scpi_ok = scpi.verify_button_effect(btn, scpi_before, scpi_after)
+            scpi_ok = scpi.verify_button_effect(scpi_btn, scpi_before, scpi_after)
             ret = run_safe_retract_sim(env, retract_dist_m=0.050, max_steps=35)
             b_press.append(1.0 if pressed_safe else 0.0)
             b_ret.append(1.0 if ret["retract_safe"] else 0.0)
@@ -379,11 +415,12 @@ def main() -> None:
     if not selftest["readonly_blocks_writes"]:
         raise SystemExit("FATAL: SCPI read-only guard failed!")
     if args.sim_verify:
-        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
         res = run_sim_closed_loop_verify(Path(args.ckpt), eps_per_btn=args.eps_per_btn)
         res["interface_selftest"] = selftest
         res["elapsed_s"] = round(time.time() - t0, 1)
-        Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+        out_p.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
         print(json.dumps(res, indent=2, ensure_ascii=False))
         print(f"[Task5] Saved {args.out}")
 

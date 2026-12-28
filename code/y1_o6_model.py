@@ -91,12 +91,59 @@ BUTTON_SPECS = (
     ("default", *_uv_to_yz(0.900, 0.195), [0.46, 0.68, 0.98, 0.92]),
     ("auto", *_uv_to_yz(0.940, 0.388), [0.24, 0.52, 0.98, 0.92]),
 )
-# Physical rotatable knobs mapped straight onto photo UV locations
+# Physical rotatable knobs mapped straight onto photo UV locations (legacy 3-knob layout)
 KNOB_SPECS = (
     ("volts", *_uv_to_yz(0.665, 0.455), 0.011, 0.009, [0.96, 0.84, 0.20, 1.0]),
     ("sec", *_uv_to_yz(0.858, 0.455), 0.011, 0.009, [0.75, 0.78, 0.82, 1.0]),
     ("pos", *_uv_to_yz(0.665, 0.720), 0.007, 0.007, [0.96, 0.84, 0.20, 1.0]),
 )
+
+# Full SDS 1102A panel layout (layout="all24"): 24 tactile buttons + all 8 physical knobs
+ALL24_BUTTON_SPECS = (
+    # Left screen-side soft keys (5) - shifted down slightly to match grey caps cleanly
+    ("soft1", *_uv_to_yz(0.594, 0.362), [0.88, 0.89, 0.90, 0.92]),
+    ("soft2", *_uv_to_yz(0.591, 0.448), [0.88, 0.89, 0.90, 0.92]),
+    ("soft3", *_uv_to_yz(0.588, 0.534), [0.88, 0.89, 0.90, 0.92]),
+    ("soft4", *_uv_to_yz(0.585, 0.620), [0.88, 0.89, 0.90, 0.92]),
+    ("soft5", *_uv_to_yz(0.582, 0.706), [0.88, 0.89, 0.90, 0.92]),
+    # Top Menu 2x3 cluster (6)
+    ("cursors", *_uv_to_yz(0.735, 0.200), [0.84, 0.85, 0.87, 0.92]),
+    ("acquire", *_uv_to_yz(0.782, 0.200), [0.84, 0.85, 0.87, 0.92]),
+    ("save_recall", *_uv_to_yz(0.830, 0.200), [0.84, 0.85, 0.87, 0.92]),
+    ("measure", *_uv_to_yz(0.731, 0.305), [0.84, 0.85, 0.87, 0.92]),
+    ("display", *_uv_to_yz(0.778, 0.305), [0.84, 0.85, 0.87, 0.92]),
+    ("utility", *_uv_to_yz(0.826, 0.305), [0.84, 0.85, 0.87, 0.92]),
+    # Top-right utility & Run Control cluster (5)
+    ("default", *_uv_to_yz(0.899, 0.195), [0.46, 0.68, 0.98, 0.92]),
+    ("single", *_uv_to_yz(0.958, 0.195), [0.84, 0.85, 0.87, 0.92]),
+    ("help", *_uv_to_yz(0.894, 0.305), [0.84, 0.85, 0.87, 0.92]),
+    ("run_stop", *_uv_to_yz(0.948, 0.305), [0.84, 0.85, 0.87, 0.92]),
+    ("auto", *_uv_to_yz(0.938, 0.392), [0.24, 0.52, 0.98, 0.92]),
+    # Vertical section (4)
+    ("ch1", *_uv_to_yz(0.665, 0.595), [0.96, 0.84, 0.22, 0.92]),
+    ("math", *_uv_to_yz(0.713, 0.542), [0.86, 0.87, 0.88, 0.92]),
+    ("ref", *_uv_to_yz(0.709, 0.642), [0.86, 0.87, 0.88, 0.92]),
+    ("ch2", *_uv_to_yz(0.758, 0.595), [0.82, 0.66, 0.92, 0.92]),
+    # Horizontal & Trigger section (4)
+    ("hori_menu", *_uv_to_yz(0.849, 0.576), [0.86, 0.87, 0.88, 0.92]),
+    ("trig_menu", *_uv_to_yz(0.929, 0.474), [0.86, 0.87, 0.88, 0.92]),
+    ("set50", *_uv_to_yz(0.921, 0.548), [0.86, 0.87, 0.88, 0.92]),
+    ("force", *_uv_to_yz(0.916, 0.625), [0.86, 0.87, 0.88, 0.92]),
+)
+ALL8_KNOB_SPECS = (
+    # 3 large rotary knobs
+    ("volts", *_uv_to_yz(0.665, 0.455), 0.011, 0.009, [0.96, 0.84, 0.20, 1.0]),
+    ("volts_ch2", *_uv_to_yz(0.768, 0.455), 0.011, 0.009, [0.80, 0.56, 0.90, 1.0]),
+    ("sec", *_uv_to_yz(0.858, 0.455), 0.011, 0.009, [0.75, 0.78, 0.82, 1.0]),
+    # 5 small rotary knobs
+    ("intensity", *_uv_to_yz(0.680, 0.290), 0.007, 0.007, [0.70, 0.74, 0.78, 1.0]),
+    ("pos", *_uv_to_yz(0.665, 0.715), 0.007, 0.007, [0.96, 0.84, 0.20, 1.0]),
+    ("pos_ch2", *_uv_to_yz(0.760, 0.715), 0.007, 0.007, [0.80, 0.56, 0.90, 1.0]),
+    ("hori_pos", *_uv_to_yz(0.852, 0.715), 0.007, 0.007, [0.75, 0.78, 0.82, 1.0]),
+    ("trig_level", *_uv_to_yz(0.926, 0.715), 0.007, 0.007, [0.75, 0.78, 0.82, 1.0]),
+)
+HELD_OUT_BUTTONS = ("ch2", "run_stop", "soft3", "hori_menu")
+HARD_GAP_BUTTONS = ("ch1", "ch2", "math", "ref", "hori_menu", "trig_menu", "set50", "force", "measure")
 
 # Retracted level elbow-up origin for +14.5 cm elevated scope (matches r10c teacher, j6=1.45)
 DEFAULT_CTRL = np.array(
@@ -177,8 +224,15 @@ def _add_panel_quad(spec_y1: mujoco.MjSpec, scope_body) -> None:
     face.contype, face.conaffinity = 0, 0
 
 
-def _add_oscilloscope(spec_y1: mujoco.MjSpec) -> None:
-    """Add 1:1 SIGLENT SDS 1102A chassis, real photo face, 3 buttons, and 3 knobs."""
+def _add_oscilloscope(spec_y1: mujoco.MjSpec, layout: str = "3btn") -> None:
+    """Add 1:1 SIGLENT SDS 1102A chassis, real photo face, and buttons/knobs for layout='3btn' or 'all24'."""
+    if layout not in ("3btn", "all24"):
+        raise ValueError(f"Unknown oscilloscope layout: {layout}")
+    btn_specs = BUTTON_SPECS if layout == "3btn" else ALL24_BUTTON_SPECS
+    knob_specs = KNOB_SPECS if layout == "3btn" else ALL8_KNOB_SPECS
+    btn_x = SCOPE_X_FRONT - 0.002 if layout == "3btn" else SCOPE_X_FRONT - 0.0035
+    btn_half = [0.005, 0.0085, 0.0055] if layout == "3btn" else [0.0055, 0.0058, 0.0042]
+
     yc = 0.5 * (SCOPE_Y_MAX + SCOPE_Y_MIN)
     zc = 0.5 * (SCOPE_Z_MAX + SCOPE_Z_MIN)
     xc = SCOPE_X_FRONT + SCOPE_D * 0.5
@@ -194,22 +248,22 @@ def _add_oscilloscope(spec_y1: mujoco.MjSpec) -> None:
     if PANEL_TEX.exists():
         _add_panel_quad(spec_y1, scope)
 
-    # 3 physical spring-loaded tactile buttons (slide along +X, direct K=5000 N/m contact)
-    for key, y, z, rgba in BUTTON_SPECS:
-        b = scope.add_body(name=f"btn_{key}", pos=[SCOPE_X_FRONT - 0.002, y, z])
+    # Physical spring-loaded tactile buttons (slide along +X, direct K=5000 N/m contact)
+    for key, y, z, rgba in btn_specs:
+        b = scope.add_body(name=f"btn_{key}", pos=[btn_x, y, z])
         b.mass, b.inertia = 0.015, [1e-6, 1e-6, 1e-6]
         j = b.add_joint(name=f"j_btn_{key}", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[1.0, 0.0, 0.0], range=[0.0, 0.0045])
         _set_jparam(j, "stiffness", 250.0)
         _set_jparam(j, "damping", 3.0)
         j.armature = 0.005
-        cap = b.add_geom(name=f"g_btn_{key}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.005, 0.0085, 0.0055], rgba=rgba, friction=[1.0, 0.02, 0.002])
+        cap = b.add_geom(name=f"g_btn_{key}", type=mujoco.mjtGeom.mjGEOM_BOX, size=btn_half, rgba=rgba, friction=[1.0, 0.02, 0.002])
         cap.contype, cap.conaffinity = 2, 1
         cap.solref = [-5000.0, -150.0]
-        b.add_site(name=f"site_btn_{key}", pos=[-0.005, 0.0, 0.0], size=[0.0025, 0.0, 0.0], rgba=[1.0, 0.15, 0.15, 0.65])
+        b.add_site(name=f"site_btn_{key}", pos=[-btn_half[0], 0.0, 0.0], size=[0.0022, 0.0, 0.0], rgba=[1.0, 0.15, 0.15, 0.65])
 
-    # 3 physical rotatable knobs (hinge about +X)
+    # Physical rotatable knobs (hinge about +X)
     k_quat = [math.cos(math.pi / 4.0), 0.0, math.sin(math.pi / 4.0), 0.0]
-    for key, y, z, rad, hlen, ring_rgba in KNOB_SPECS:
+    for key, y, z, rad, hlen, ring_rgba in knob_specs:
         kb = scope.add_body(name=f"knob_{key}", pos=[SCOPE_X_FRONT - hlen - 0.001, y, z])
         kb.mass, kb.inertia = 0.025, [2e-6, 2e-6, 2e-6]
         kj = kb.add_joint(name=f"j_knob_{key}", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[1.0, 0.0, 0.0], range=[-3.1416, 3.1416])
@@ -225,7 +279,11 @@ def _add_oscilloscope(spec_y1: mujoco.MjSpec) -> None:
         kb.add_site(name=f"site_knob_{key}", pos=[-hlen, 0.0, 0.0], size=[0.0025, 0.0, 0.0], rgba=[0.1, 0.85, 1.0, 0.7])
 
 
-def build_y1_o6_model(include_adapter: bool = True, include_oscilloscope: bool = True) -> mujoco.MjModel:
+def build_y1_o6_model(
+    include_adapter: bool = True,
+    include_oscilloscope: bool = True,
+    layout: str = "3btn",
+) -> mujoco.MjModel:
     """Compile the full Y1 + Ø57 mm adapter + O6 Right Hand + SDS 1102A MuJoCo model."""
     spec_y1 = mujoco.MjSpec.from_file(str(Y1_XML))
     # Prevent worldbody base_link.STL from friction-locking child link1.STL; collide cleanly with scope (contype=2)
@@ -284,7 +342,7 @@ def build_y1_o6_model(include_adapter: bool = True, include_oscilloscope: bool =
         fovy=43.02,
     )
     if include_oscilloscope:
-        _add_oscilloscope(spec_y1)
+        _add_oscilloscope(spec_y1, layout=layout)
         # Third-person Orbbec Gemini Max (Yahboom edition, 0.25-2.5 m valid depth) at right_side_high (dist 39.1 cm, max_blind 0.9%)
         bench_pos = [0.120, -0.310, 0.285 + SCOPE_RISER_DZ]
         spec_y1.worldbody.add_camera(

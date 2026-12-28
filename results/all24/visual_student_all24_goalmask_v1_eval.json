@@ -1,0 +1,337 @@
+{
+  "save_name": "visual_student_all24_goalmask_v1",
+  "layout": "all24",
+  "goal_mask": true,
+  "mask_sigma_px": 3.5,
+  "mask_jitter_px": 1.8,
+  "modality": "RGB-D+GoalMask (128x128x5) + 29D Proprio/FK",
+  "camera": "cam_bench_d435i",
+  "cameras": [
+    "cam_bench_d435i"
+  ],
+  "shift_pad": 4,
+  "aux_weight": 0.1,
+  "aux_head": true,
+  "robust_dr": true,
+  "robust_pos_cm": 3.0,
+  "robust_rot_deg": 5.0,
+  "robust_fovy_deg": 1.5,
+  "device": "cuda",
+  "teacher": "compliant_corridor_expert_3phase",
+  "dagger_rounds": 8,
+  "total_samples": 37626,
+  "elapsed_s": 2291.0,
+  "checkpoint": "D:\\workspace\\work_project\\Verification\\rl_lab\\checkpoints\\all24\\visual_student_all24_goalmask_v1.pt",
+  "validation": {
+    "best": {
+      "round": 8,
+      "safe": 0.0,
+      "succ": 0.0,
+      "force_N": 2.04
+    },
+    "rounds": [
+      {
+        "round": 7,
+        "safe": 0.0,
+        "succ": 0.0,
+        "force_N": 6.57
+      },
+      {
+        "round": 8,
+        "safe": 0.0,
+        "succ": 0.0,
+        "force_N": 2.04
+      }
+    ]
+  },
+  "eval": {
+    "episodes_total": 100,
+    "overall_success_rate": 0.05,
+    "overall_safe_success_rate": 0.05,
+    "overall_over_force_rate": 0.05,
+    "overall_wrong_btn_rate": 0.07,
+    "overall_mean_reward": 44.47,
+    "overall_mean_max_force_N": 1.63,
+    "per_target": {
+      "soft1": {
+        "success_rate": 0.2,
+        "safe_success_rate": 0.2,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 116.01,
+        "mean_max_force_N": 0.18,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.87
+      },
+      "soft2": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": 25.33,
+        "mean_max_force_N": 0.62,
+        "mean_obs_force_N": 0.62,
+        "mean_depth_mm": 0.08
+      },
+      "soft4": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 30.79,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "soft5": {
+        "success_rate": 0.2,
+        "safe_success_rate": 0.2,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 102.35,
+        "mean_max_force_N": 0.11,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.55
+      },
+      "cursors": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": 39.8,
+        "mean_max_force_N": 0.17,
+        "mean_obs_force_N": 0.02,
+        "mean_depth_mm": 0.4
+      },
+      "acquire": {
+        "success_rate": 0.2,
+        "safe_success_rate": 0.2,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 103.47,
+        "mean_max_force_N": 1.97,
+        "mean_obs_force_N": 1.86,
+        "mean_depth_mm": 0.55
+      },
+      "save_recall": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 32.61,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "measure": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.2,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": 15.36,
+        "mean_max_force_N": 3.83,
+        "mean_obs_force_N": 3.68,
+        "mean_depth_mm": 0.39
+      },
+      "display": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": 23.86,
+        "mean_max_force_N": 0.04,
+        "mean_obs_force_N": 0.04,
+        "mean_depth_mm": 0.0
+      },
+      "utility": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 35.19,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "default": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 23.08,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "single": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 21.63,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "help": {
+        "success_rate": 0.2,
+        "safe_success_rate": 0.2,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 107.46,
+        "mean_max_force_N": 0.09,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.5
+      },
+      "auto": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.2,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 9.21,
+        "mean_max_force_N": 5.94,
+        "mean_obs_force_N": 5.87,
+        "mean_depth_mm": 0.15
+      },
+      "ch1": {
+        "success_rate": 0.2,
+        "safe_success_rate": 0.2,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 107.34,
+        "mean_max_force_N": 0.14,
+        "mean_obs_force_N": 0.01,
+        "mean_depth_mm": 0.5
+      },
+      "math": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.2,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": 22.99,
+        "mean_max_force_N": 6.32,
+        "mean_obs_force_N": 6.08,
+        "mean_depth_mm": 0.55
+      },
+      "ref": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 36.39,
+        "mean_max_force_N": 0.1,
+        "mean_obs_force_N": 0.03,
+        "mean_depth_mm": 0.03
+      },
+      "trig_menu": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 20.95,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "set50": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": 15.91,
+        "mean_max_force_N": 1.38,
+        "mean_obs_force_N": 1.38,
+        "mean_depth_mm": 0.0
+      },
+      "force": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.4,
+        "wrong_btn_rate": 0.2,
+        "mean_reward": -0.36,
+        "mean_max_force_N": 11.76,
+        "mean_obs_force_N": 11.4,
+        "mean_depth_mm": 0.8
+      }
+    }
+  },
+  "train_targets": [
+    "soft1",
+    "soft2",
+    "soft4",
+    "soft5",
+    "cursors",
+    "acquire",
+    "save_recall",
+    "measure",
+    "display",
+    "utility",
+    "default",
+    "single",
+    "help",
+    "auto",
+    "ch1",
+    "math",
+    "ref",
+    "trig_menu",
+    "set50",
+    "force"
+  ],
+  "held_out_targets": [
+    "ch2",
+    "run_stop",
+    "soft3",
+    "hori_menu"
+  ],
+  "eval_heldout": {
+    "episodes_total": 40,
+    "overall_success_rate": 0.025,
+    "overall_safe_success_rate": 0.0,
+    "overall_over_force_rate": 0.05,
+    "overall_wrong_btn_rate": 0.025,
+    "overall_mean_reward": 32.09,
+    "overall_mean_max_force_N": 1.05,
+    "per_target": {
+      "ch2": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.1,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 34.45,
+        "mean_max_force_N": 1.53,
+        "mean_obs_force_N": 1.42,
+        "mean_depth_mm": 0.33
+      },
+      "run_stop": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 20.59,
+        "mean_max_force_N": 0.0,
+        "mean_obs_force_N": 0.0,
+        "mean_depth_mm": 0.0
+      },
+      "soft3": {
+        "success_rate": 0.1,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.0,
+        "wrong_btn_rate": 0.1,
+        "mean_reward": 48.62,
+        "mean_max_force_N": 1.09,
+        "mean_obs_force_N": 1.07,
+        "mean_depth_mm": 0.34
+      },
+      "hori_menu": {
+        "success_rate": 0.0,
+        "safe_success_rate": 0.0,
+        "over_force_rate": 0.1,
+        "wrong_btn_rate": 0.0,
+        "mean_reward": 24.71,
+        "mean_max_force_N": 1.58,
+        "mean_obs_force_N": 1.56,
+        "mean_depth_mm": 0.08
+      }
+    }
+  }
+}

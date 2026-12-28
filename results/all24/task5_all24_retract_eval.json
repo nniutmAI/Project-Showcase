@@ -1,0 +1,108 @@
+{
+  "checkpoint": "d:\\workspace\\work_project\\Verification\\rl_lab\\checkpoints\\all24\\visual_student_all24_goalmask_v2.pt",
+  "episodes_total": 24,
+  "press_safe_rate": 0.5,
+  "retract_safe_rate": 1.0,
+  "retract_safe_given_press_safe": 1.0,
+  "scpi_verified_rate": 0.542,
+  "e2e_closed_loop_rate": 0.5,
+  "mean_retract_dist_mm": 48.65,
+  "mean_yz_drift_mm": 0.99,
+  "max_retract_obs_force_N": 0.65,
+  "per_target": {
+    "ch2": {
+      "press_safe_rate": 0.0,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": null,
+      "scpi_verified_rate": 0.0,
+      "e2e_closed_loop_rate": 0.0,
+      "mean_retract_dist_mm": 48.63,
+      "mean_yz_drift_mm": 1.17,
+      "max_retract_obs_force_N": 0.65
+    },
+    "run_stop": {
+      "press_safe_rate": 0.0,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": null,
+      "scpi_verified_rate": 0.0,
+      "e2e_closed_loop_rate": 0.0,
+      "mean_retract_dist_mm": 48.93,
+      "mean_yz_drift_mm": 1.09,
+      "max_retract_obs_force_N": 0.24
+    },
+    "soft3": {
+      "press_safe_rate": 1.0,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": 1.0,
+      "scpi_verified_rate": 1.0,
+      "e2e_closed_loop_rate": 1.0,
+      "mean_retract_dist_mm": 48.71,
+      "mean_yz_drift_mm": 0.97,
+      "max_retract_obs_force_N": 0.0
+    },
+    "hori_menu": {
+      "press_safe_rate": 0.667,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": 1.0,
+      "scpi_verified_rate": 0.667,
+      "e2e_closed_loop_rate": 0.667,
+      "mean_retract_dist_mm": 48.43,
+      "mean_yz_drift_mm": 1.08,
+      "max_retract_obs_force_N": 0.05
+    },
+    "ch1": {
+      "press_safe_rate": 0.667,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": 1.0,
+      "scpi_verified_rate": 1.0,
+      "e2e_closed_loop_rate": 0.667,
+      "mean_retract_dist_mm": 48.67,
+      "mean_yz_drift_mm": 0.98,
+      "max_retract_obs_force_N": 0.0
+    },
+    "default": {
+      "press_safe_rate": 0.667,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": 1.0,
+      "scpi_verified_rate": 0.667,
+      "e2e_closed_loop_rate": 0.667,
+      "mean_retract_dist_mm": 48.41,
+      "mean_yz_drift_mm": 0.84,
+      "max_retract_obs_force_N": 0.0
+    },
+    "auto": {
+      "press_safe_rate": 0.667,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": 1.0,
+      "scpi_verified_rate": 0.667,
+      "e2e_closed_loop_rate": 0.667,
+      "mean_retract_dist_mm": 48.82,
+      "mean_yz_drift_mm": 0.87,
+      "max_retract_obs_force_N": 0.0
+    },
+    "soft1": {
+      "press_safe_rate": 0.333,
+      "retract_safe_rate": 1.0,
+      "retract_safe_given_press_safe": 1.0,
+      "scpi_verified_rate": 0.333,
+      "e2e_closed_loop_rate": 0.333,
+      "mean_retract_dist_mm": 48.61,
+      "mean_yz_drift_mm": 0.93,
+      "max_retract_obs_force_N": 0.4
+    }
+  },
+  "interface_selftest": {
+    "readonly_blocks_writes": true,
+    "blocked_cases": {
+      "*RST": true,
+      "C1:TRA ON": true,
+      "C1:TRA?;*RST": true
+    },
+    "wrist_rgb_trim_example_mm": [
+      -3.93,
+      3.93
+    ],
+    "aruco_interface_ready": true
+  },
+  "elapsed_s": 13.3
+}
